@@ -9,7 +9,7 @@ const h = fn => (req, res, next) => fn(req, res, next).catch(next);
 // ---------- Tablero / Dashboard ----------
 router.get('/', h(async (req, res) => {
   const [totales, vencimientos, moras, incrementosPendientes] = await Promise.all([
-    dash.resumen(), dash.contratosProximosAVencer(60, 90), dash.arrendatariosEnMora(), dash.incrementosPendientes(),
+    dash.resumen(), dash.contratosProximosAVencer(0, 90), dash.arrendatariosEnMora(), dash.incrementosPendientes(),
   ]);
   res.render('dashboard', { totales, vencimientos, moras, incrementosPendientes });
 }));
@@ -22,7 +22,7 @@ router.get('/propietarios/nuevo', (req, res) => {
   res.render('propietarios/form', { item: {}, action: '/propietarios' });
 });
 router.post('/propietarios', h(async (req, res) => {
-  await repo.propietarios.create(req.body);
+  await repo.crear('propietarios', req.body);
   res.redirect('/propietarios');
 }));
 router.get('/propietarios/:id/editar', h(async (req, res) => {
@@ -45,7 +45,7 @@ router.get('/arrendatarios/nuevo', (req, res) => {
   res.render('arrendatarios/form', { item: {}, action: '/arrendatarios' });
 });
 router.post('/arrendatarios', h(async (req, res) => {
-  await repo.arrendatarios.create(req.body);
+  await repo.crear('arrendatarios', req.body);
   res.redirect('/arrendatarios');
 }));
 router.get('/arrendatarios/:id/editar', h(async (req, res) => {
@@ -68,7 +68,7 @@ router.get('/inmuebles/nuevo', h(async (req, res) => {
   res.render('inmuebles/form', { item: {}, propietarios: await repo.propietarios.all(), action: '/inmuebles' });
 }));
 router.post('/inmuebles', h(async (req, res) => {
-  await repo.inmuebles.create(req.body);
+  await repo.crear('inmuebles', req.body);
   res.redirect('/inmuebles');
 }));
 router.get('/inmuebles/:id/editar', h(async (req, res) => {
@@ -98,7 +98,7 @@ router.get('/contratos/nuevo', h(async (req, res) => {
   res.render('contratos/form', { item: {}, action: '/contratos', inmuebles, arrendatarios, propietarios });
 }));
 router.post('/contratos', h(async (req, res) => {
-  await repo.contratos.create(req.body);
+  await repo.crear('contratos', req.body);
   res.redirect('/contratos');
 }));
 router.get('/contratos/:id/editar', h(async (req, res) => {
@@ -148,7 +148,7 @@ router.get('/incrementos/nuevo', h(async (req, res) => {
   res.render('incrementos/form', { item: {}, action: '/incrementos', contratos: await repo.contratosDetallados() });
 }));
 router.post('/incrementos', h(async (req, res) => {
-  await repo.incrementos.create(req.body);
+  await repo.crear('incrementos', req.body);
   res.redirect('/incrementos');
 }));
 router.get('/incrementos/:id/editar', h(async (req, res) => {

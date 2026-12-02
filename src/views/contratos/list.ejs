@@ -1,10 +1,10 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Contratos</h1><a class="btn" href="/contratos/nuevo">+ Nuevo contrato</a></div>
 <table>
-  <tr><th>ID</th><th>Inmueble</th><th>Arrendatario</th><th>Propietario</th><th>Canon</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr>
+  <tr><th>N.° contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Propietario</th><th>Canon</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>
   <tr>
-    <td><%= it.id %></td><td><%= it.inmueble %></td><td><%= it.arrendatario %></td><td><%= it.propietario %></td>
+    <td><%= it.numero || '—' %></td><td><%= it.inmueble %></td><td><%= it.arrendatario %></td><td><%= it.propietario %></td>
     <td>$<%= it.canon.toLocaleString('es-CO') %></td><td><%= it.fecha_inicio %></td><td><%= it.fecha_fin %></td>
     <td><span class="badge <%= it.estado === 'Vigente' ? 'badge-ok' : 'badge-danger' %>"><%= it.estado %></span></td>
     <td class="actions">

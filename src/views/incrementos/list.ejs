@@ -1,10 +1,10 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Incrementos contractuales</h1><a class="btn" href="/incrementos/nuevo">+ Nuevo incremento</a></div>
 <table>
-  <tr><th>ID</th><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha</th><th>Tipo</th><th>%</th><th>Canon ant.→nuevo</th><th>Aplicado</th><th>Acciones</th></tr>
+  <tr><th>N.° incremento</th><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha</th><th>Tipo</th><th>%</th><th>Canon ant.→nuevo</th><th>Aplicado</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>
   <tr>
-    <td><%= it.id %></td><td>#<%= it.contrato_id %></td><td><%= it.inmueble %></td><td><%= it.arrendatario %></td>
+    <td><%= it.numero || '—' %></td><td><%= it.contrato_numero %></td><td><%= it.inmueble %></td><td><%= it.arrendatario %></td>
     <td><%= it.fecha %></td><td><%= it.tipo %></td><td><%= it.porcentaje %>%</td>
     <td>$<%= it.canon_anterior.toLocaleString('es-CO') %> → $<%= it.canon_nuevo.toLocaleString('es-CO') %></td>
     <td><span class="badge <%= it.aplicado ? 'badge-ok' : 'badge-warn' %>"><%= it.aplicado ? 'Sí' : 'Pendiente' %></span></td>

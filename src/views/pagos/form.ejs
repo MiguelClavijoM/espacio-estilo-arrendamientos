@@ -4,7 +4,7 @@
   <div><label>Contrato</label>
     <select name="contrato_id" required>
       <option value="">Seleccione...</option>
-      <% contratos.forEach(c => { %><option value="<%= c.id %>" <%= item.contrato_id == c.id ? 'selected' : '' %>>#<%= c.id %> — <%= c.inmueble %> (<%= c.arrendatario %>)</option><% }) %>
+      <% contratos.forEach(c => { %><option value="<%= c.id %>" <%= item.contrato_id == c.id ? 'selected' : '' %>><%= c.numero || c.id %> — <%= c.inmueble %> (<%= c.arrendatario %>)</option><% }) %>
     </select>
   </div>
   <div><label>Periodo (AAAA-MM)</label><input name="periodo" value="<%= item.periodo || '' %>" placeholder="2026-11" required></div>

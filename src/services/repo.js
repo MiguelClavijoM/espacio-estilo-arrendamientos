@@ -45,6 +45,7 @@ async function pagosDetallados() {
     return {
       ...pg,
       contrato_id: pg.contrato_id,
+      contrato_numero: contrato?.numero || '—',
       arrendatario: contrato ? (arrById[contrato.arrendatario_id]?.nombre || '—') : '—',
       inmueble: contrato ? (inmById[contrato.inmueble_id]?.direccion || '—') : '—',
     };
@@ -63,10 +64,47 @@ async function incrementosDetallados() {
     return {
       ...inc,
       contrato_id: inc.contrato_id,
+      contrato_numero: contrato?.numero || '—',
       arrendatario: contrato ? (arrById[contrato.arrendatario_id]?.nombre || '—') : '—',
       inmueble: contrato ? (inmById[contrato.inmueble_id]?.direccion || '—') : '—',
     };
   });
+}
+
+// ---- Numeración legible (P-001, A-001, I-001, C-001, PG-001, IN-001) ----
+// El ID interno de Firestore es una cadena aleatoria; el usuario trabaja
+// con un número consecutivo por tipo de registro.
+
+const PREFIJOS = {
+  propietarios: 'P', arrendatarios: 'A', inmuebles: 'I',
+  contratos: 'C', pagos: 'PG', incrementos: 'IN',
+};
+const REPOS = { propietarios, arrendatarios, inmuebles, contratos, pagos, incrementos };
+
+async function siguienteNumero(entidad) {
+  const todos = await REPOS[entidad].all();
+  const max = todos.reduce((m, r) => {
+    const n = parseInt(String(r.numero || '').replace(/\D/g, ''), 10);
+    return Number.isNaN(n) ? m : Math.max(m, n);
+  }, 0);
+  return PREFIJOS[entidad] + '-' + String(max + 1).padStart(3, '0');
+}
+
+async function crear(entidad, data) {
+  return REPOS[entidad].create({ ...data, numero: await siguienteNumero(entidad) });
+}
+
+// Asigna número a los registros existentes que aún no lo tienen
+// (se ejecuta al iniciar el servidor).
+async function numerarExistentes() {
+  for (const entidad of Object.keys(REPOS)) {
+    const todos = await REPOS[entidad].all();
+    const clave = r => String(r.fecha_inicio || r.fecha || r.periodo || r.nombre || r.direccion || r.id);
+    const sin = todos.filter(r => !r.numero).sort((x, y) => clave(x).localeCompare(clave(y)));
+    for (const r of sin) {
+      await REPOS[entidad].update(r.id, { numero: await siguienteNumero(entidad) });
+    }
+  }
 }
 
 // ---- Reglas de negocio ----
@@ -91,7 +129,7 @@ async function registrarPago(data) {
     estado = 'Pendiente';
   }
 
-  return pagos.create({ ...data, dias_mora, estado });
+  return crear('pagos', { ...data, dias_mora, estado });
 }
 
 // Al aplicar un incremento, recalcula el canon vigente del contrato
@@ -108,5 +146,5 @@ async function aplicarIncremento(id) {
 module.exports = {
   propietarios, arrendatarios, inmuebles, contratos, pagos, incrementos,
   inmueblesConPropietario, contratosDetallados, pagosDetallados, incrementosDetallados,
-  registrarPago, aplicarIncremento,
+  registrarPago, aplicarIncremento, crear, numerarExistentes,
 };

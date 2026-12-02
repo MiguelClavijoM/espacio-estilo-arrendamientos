@@ -16,7 +16,7 @@
   <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha fin</th><th>Días restantes</th></tr>
   <% vencimientos.forEach(v => { %>
   <tr>
-    <td>#<%= v.id %></td><td><%= v.inmueble %></td><td><%= v.arrendatario %></td><td><%= v.fecha_fin %></td>
+    <td><%= v.numero || '—' %></td><td><%= v.inmueble %></td><td><%= v.arrendatario %></td><td><%= v.fecha_fin %></td>
     <td><span class="badge <%= v.dias_restantes <= 30 ? 'badge-danger' : 'badge-warn' %>"><%= v.dias_restantes %> días</span></td>
   </tr>
   <% }) %>
@@ -31,7 +31,7 @@
   <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Valor</th><th>Días de mora</th></tr>
   <% moras.forEach(m => { %>
   <tr>
-    <td>#<%= m.contrato_id %></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
+    <td><%= m.contrato_numero %></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
     <td>$<%= m.valor.toLocaleString('es-CO') %></td>
     <td><span class="badge badge-danger"><%= m.dias_mora %> días</span></td>
   </tr>
@@ -47,7 +47,7 @@
   <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha</th><th>Tipo</th><th>%</th><th>Canon actual → nuevo</th></tr>
   <% incrementosPendientes.forEach(i => { %>
   <tr>
-    <td>#<%= i.contrato_id %></td><td><%= i.inmueble %></td><td><%= i.arrendatario %></td><td><%= i.fecha %></td>
+    <td><%= i.contrato_numero %></td><td><%= i.inmueble %></td><td><%= i.arrendatario %></td><td><%= i.fecha %></td>
     <td><%= i.tipo %></td><td><%= i.porcentaje %>%</td>
     <td>$<%= i.canon_anterior.toLocaleString('es-CO') %> → $<%= i.canon_nuevo.toLocaleString('es-CO') %></td>
   </tr>

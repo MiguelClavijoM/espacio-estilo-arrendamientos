@@ -25,6 +25,7 @@ app.use((err, req, res, next) => {
 
 async function start() {
   await store.seedIfEmpty();
+  await require('./services/repo').numerarExistentes();
   app.listen(PORT, () => {
     console.log(`Prototipo ESPACIO & ESTILO INMOBILIARIA corriendo en http://localhost:${PORT}`);
     console.log(`Motor de datos activo: ${store.name} (DB_DRIVER=${process.env.DB_DRIVER || 'mock'})`);
