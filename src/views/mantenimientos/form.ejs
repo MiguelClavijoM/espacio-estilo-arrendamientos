@@ -12,6 +12,12 @@
       <% tipos.forEach(t => { %><option <%= item.tipo === t ? 'selected' : '' %>><%= t %></option><% }) %>
     </select>
   </div>
+  <div><label>Estado</label>
+    <select name="estado">
+      <% const actual = item.estado || (item.fecha_terminacion ? 'Terminado' : (item.id ? 'En proceso' : 'Pendiente')); %>
+      <% estados.forEach(e => { %><option <%= actual === e ? 'selected' : '' %>><%= e %></option><% }) %>
+    </select>
+  </div>
   <div><label>Valor ($)</label><input name="valor" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor || '' %>"></div>
   <div><label>Fecha de solicitud</label><input name="fecha_solicitud" type="date" value="<%= item.fecha_solicitud || '' %>" required></div>
   <div><label>Fecha de terminación del trabajo</label><input name="fecha_terminacion" type="date" value="<%= item.fecha_terminacion || '' %>"></div>

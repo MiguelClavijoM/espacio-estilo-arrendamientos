@@ -101,7 +101,7 @@ async function mantenimientosDetallados() {
   return items.map(m => ({
     ...m,
     inmueble: inmById[m.inmueble_id]?.direccion || '—',
-    estado: m.fecha_terminacion ? 'Terminado' : 'En proceso',
+    estado: m.estado || (m.fecha_terminacion ? 'Terminado' : 'En proceso'),
   }));
 }
 

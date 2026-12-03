@@ -276,22 +276,38 @@ router.delete('/incrementos/:id', h(async (req, res) => {
 }));
 
 // ---------- Mantenimientos ----------
+const ESTADOS_MANT = ['Pendiente', 'En proceso', 'Terminado', 'Cancelado'];
 const TIPOS_ARREGLO = ['Eléctrico', 'Plomería', 'Pintura', 'Humedades', 'Cerrajería', 'Carpintería', 'Otro'];
 router.get('/mantenimientos', h(async (req, res) => {
   res.render('mantenimientos/list', { items: await repo.mantenimientosDetallados() });
 }));
 router.get('/mantenimientos/nuevo', h(async (req, res) => {
-  res.render('mantenimientos/form', { item: {}, action: '/mantenimientos', inmuebles: await repo.inmuebles.all(), tipos: TIPOS_ARREGLO });
+  res.render('mantenimientos/form', { item: {}, action: '/mantenimientos', inmuebles: await repo.inmuebles.all(), tipos: TIPOS_ARREGLO, estados: ESTADOS_MANT });
 }));
 router.post('/mantenimientos', h(async (req, res) => {
-  await repo.crear('mantenimientos', { ...req.body, valor: Number(req.body.valor) || 0 });
+  const d = { ...req.body, valor: Number(req.body.valor) || 0 };
+  if (!ESTADOS_MANT.includes(d.estado)) d.estado = 'Pendiente';
+  if (d.estado === 'Terminado' && !d.fecha_terminacion) d.fecha_terminacion = new Date().toISOString().slice(0, 10);
+  await repo.crear('mantenimientos', d);
   res.redirect('/mantenimientos');
 }));
 router.get('/mantenimientos/:id/editar', h(async (req, res) => {
-  res.render('mantenimientos/form', { item: await repo.mantenimientos.find(req.params.id), action: `/mantenimientos/${req.params.id}?_method=PUT`, inmuebles: await repo.inmuebles.all(), tipos: TIPOS_ARREGLO });
+  res.render('mantenimientos/form', { item: await repo.mantenimientos.find(req.params.id), action: `/mantenimientos/${req.params.id}?_method=PUT`, inmuebles: await repo.inmuebles.all(), tipos: TIPOS_ARREGLO, estados: ESTADOS_MANT });
 }));
 router.put('/mantenimientos/:id', h(async (req, res) => {
-  await repo.mantenimientos.update(req.params.id, { ...req.body, valor: Number(req.body.valor) || 0 });
+  const d = { ...req.body, valor: Number(req.body.valor) || 0 };
+  if (!ESTADOS_MANT.includes(d.estado)) delete d.estado;
+  if (d.estado === 'Terminado' && !d.fecha_terminacion) d.fecha_terminacion = new Date().toISOString().slice(0, 10);
+  await repo.mantenimientos.update(req.params.id, d);
+  res.redirect('/mantenimientos');
+}));
+router.post('/mantenimientos/:id/estado', h(async (req, res) => {
+  const estado = req.body.estado;
+  if (!ESTADOS_MANT.includes(estado)) return res.redirect('/mantenimientos');
+  const m = await repo.mantenimientos.find(req.params.id);
+  const d = { estado };
+  if (estado === 'Terminado' && !(m && m.fecha_terminacion)) d.fecha_terminacion = new Date().toISOString().slice(0, 10);
+  await repo.mantenimientos.update(req.params.id, d);
   res.redirect('/mantenimientos');
 }));
 router.delete('/mantenimientos/:id', h(async (req, res) => {

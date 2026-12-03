@@ -6,7 +6,13 @@
   <tr>
     <td><%= it.numero || '—' %></td><td><%= it.inmueble %></td><td><%= it.tipo %></td>
     <td><%= it.fecha_solicitud %></td><td><%= it.fecha_terminacion || '—' %></td>
-    <td><span class="badge <%= it.estado === 'Terminado' ? 'badge-ok' : 'badge-warn' %>"><%= it.estado %></span></td>
+    <td>
+      <form class="inline" method="POST" action="/mantenimientos/<%= it.id %>/estado">
+        <select name="estado" class="sel-estado" onchange="this.form.submit()" aria-label="Cambiar estado">
+          <% ['Pendiente','En proceso','Terminado','Cancelado'].forEach(e => { %><option <%= it.estado === e ? 'selected' : '' %>><%= e %></option><% }) %>
+        </select>
+      </form>
+    </td>
     <td>$<%= (it.valor || 0).toLocaleString('es-CO') %></td>
     <td class="actions">
       <a class="btn btn-small" href="/mantenimientos/<%= it.id %>/editar">Editar</a>
