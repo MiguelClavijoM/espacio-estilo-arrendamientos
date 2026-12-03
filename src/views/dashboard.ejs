@@ -55,7 +55,7 @@
     <td><%= cop(i.canon_anterior) %> → <%= cop(i.canon_nuevo) %></td>
     <td>
       <%- include('partials/descargar', { opciones: [['Carta (PDF)', '/incrementos/' + i.id + '/carta', true], ['Carta (Word)', '/incrementos/' + i.id + '/carta?formato=word', false]] }) %>
-      <small>Enviar antes del <%= i.fecha_limite_carta %></small><br>
+      <div class="enviar-antes"><small>Enviar antes del <%= i.fecha_limite_carta %></small></div>
       <span class="badge <%= i.dias_para_enviar < 0 ? 'badge-danger' : (i.dias_para_enviar <= 15 ? 'badge-warn' : 'badge-ok') %>"><%= i.dias_para_enviar < 0 ? 'Fuera de plazo' : (i.dias_para_enviar + ' días') %></span>
     </td>
   </tr>

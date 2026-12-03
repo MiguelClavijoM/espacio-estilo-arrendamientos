@@ -301,3 +301,6 @@ tr.con-detalle>td{background:#eef3f9;}
   table.tabla-movil td:not(.actions) .desc-doc .sel-doc{flex:1;width:auto;min-height:44px;font-size:14px;}
   table.tabla-movil td:not(.actions) .desc-doc .btn-descargar{width:auto;min-height:44px;padding:10px 14px;font-size:14px;display:inline-flex;align-items:center;}
 }
+
+/* Tablero: "Enviar antes del" en segunda fila */
+.enviar-antes{display:block;margin:6px 0 4px;}
