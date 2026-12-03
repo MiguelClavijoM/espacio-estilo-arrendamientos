@@ -296,3 +296,8 @@ tr.con-detalle>td{background:#eef3f9;}
   .navbar .salir .btn-salir svg{display:none;}
   .navbar .salir .btn-salir .txt{display:inline;}
 }
+@media (max-width:700px){
+  table.tabla-movil td:not(.actions) .desc-doc{width:100%;flex-direction:row;align-items:stretch;gap:8px;margin:0 0 6px;}
+  table.tabla-movil td:not(.actions) .desc-doc .sel-doc{flex:1;width:auto;min-height:44px;font-size:14px;}
+  table.tabla-movil td:not(.actions) .desc-doc .btn-descargar{width:auto;min-height:44px;padding:10px 14px;font-size:14px;display:inline-flex;align-items:center;}
+}

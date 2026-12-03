@@ -54,7 +54,7 @@
     <td><%= i.tipo %></td><td><%= i.porcentaje %>%</td>
     <td><%= cop(i.canon_anterior) %> → <%= cop(i.canon_nuevo) %></td>
     <td>
-      <a class="btn btn-small" href="/incrementos/<%= i.id %>/carta" target="_blank">Generar carta</a><br>
+      <%- include('partials/descargar', { opciones: [['Carta (PDF)', '/incrementos/' + i.id + '/carta', true], ['Carta (Word)', '/incrementos/' + i.id + '/carta?formato=word', false]] }) %>
       <small>Enviar antes del <%= i.fecha_limite_carta %></small><br>
       <span class="badge <%= i.dias_para_enviar < 0 ? 'badge-danger' : (i.dias_para_enviar <= 15 ? 'badge-warn' : 'badge-ok') %>"><%= i.dias_para_enviar < 0 ? 'Fuera de plazo' : (i.dias_para_enviar + ' días') %></span>
     </td>
@@ -66,7 +66,7 @@
 <script>
 // Clic en cualquier parte de la fila abre el registro (los botones y enlaces propios siguen funcionando igual).
 document.querySelectorAll('tr.fila-link').forEach(function (tr) {
-  tr.addEventListener('click', function (e) { if (!e.target.closest('a,button,form')) location.href = tr.dataset.href; });
+  tr.addEventListener('click', function (e) { if (!e.target.closest('a,button,form,select,.desc-doc')) location.href = tr.dataset.href; });
 });
 </script>
 <%- include('partials/footer') %>
