@@ -1,54 +1,67 @@
+<% const v = (x, ph) => (x === undefined || x === null || String(x).trim() === '') ? (ph || '________') : x;
+   const ciudad = String(empresa.ciudad || 'Armenia').split(',')[0].trim();
+   const esIPC = /IPC/i.test(inc.tipo || '');
+   const tel = String(empresa.telefono || '').replace(/\D/g, ''); %>
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Carta de incremento — <%= arr.nombre || '' %></title>
+  <link rel="stylesheet" href="/css/contrato.css">
   <style>
-    body{font-family:Georgia,'Times New Roman',serif;max-width:700px;margin:30px auto;padding:0 24px;line-height:1.6;color:#111;}
-    .aviso{background:#fff3cd;border:1px solid #e0c36a;padding:8px 12px;font-family:Arial,sans-serif;font-size:13px;margin-bottom:16px;}
-    .aviso.ok{background:#e6f4ea;border-color:#8bc79a;}
-    .acciones{font-family:Arial,sans-serif;margin-bottom:20px;}
-    button{padding:6px 14px;cursor:pointer;}
-    table{border-collapse:collapse;margin:12px 0;}
-    td{border:1px solid #999;padding:4px 10px;}
-    .membrete{text-align:center;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:20px;font-size:14px;}
-    .firma{margin-top:60px;}
-    @media print{.no-print{display:none;}}
+    @page { size: Letter; margin: 18mm 22mm 16mm 22mm; @bottom-right { content: none; } }
+    body{font-size:11.5pt;line-height:1.5;}
+    .carta{position:relative;min-height:235mm;}
+    .carta .logo{text-align:right;height:24mm;} .carta .logo img{height:22mm;}
+    .marca{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:120mm;opacity:.10;z-index:0;}
+    .carta .cont{position:relative;z-index:1;}
+    .carta p{margin:0 0 12px;text-align:justify;}
+    .carta .izq{text-align:left;margin:0;}
+    .carta .firma-c{margin-top:58px;}
+    .carta .linea-f{border-top:1px solid #111;width:75mm;padding-top:3px;margin-top:0;}
+    @media print{.aviso{display:none !important;}}
   </style>
 </head>
 <body>
-  <div class="no-print">
-    <% if (diasAnticipacion < 30) { %>
-    <div class="aviso">Atención: faltan <%= Math.max(diasAnticipacion, 0) %> días para la fecha del incremento. La carta debe enviarse con un mes de anticipación como mínimo.</div>
-    <% } else { %>
-    <div class="aviso ok">La carta cumple el preaviso mínimo de un mes (<%= diasAnticipacion %> días de anticipación).</div>
-    <% } %>
-    <div class="acciones"><button onclick="window.print()">Imprimir / guardar como PDF</button></div>
+<div class="no-print">
+  <button onclick="window.print()">Imprimir / Guardar como PDF</button>
+  <small>En la ventana de impresión elija «Guardar como PDF» y desactive «Encabezados y pies de página».</small>
+  <a href="/incrementos" style="color:#fff;margin-left:auto">Volver</a>
+</div>
+<% if (diasAnticipacion < 30) { %>
+<div class="aviso">Atención: faltan <%= Math.max(diasAnticipacion, 0) %> días para la fecha del incremento. La carta debe enviarse con un mes de anticipación como mínimo.</div>
+<% } else { %>
+<div class="aviso" style="background:#e6f4ea;border-color:#8bc79a;">La carta cumple el preaviso mínimo de un mes (<%= diasAnticipacion %> días de anticipación).</div>
+<% } %>
+
+<div class="carta">
+  <img class="marca" src="/img/logo.png" alt="">
+  <div class="cont">
+    <div class="logo"><img src="/img/logo.png" alt="<%= empresa.nombre %>"></div>
+
+    <p class="izq" style="margin-top:10px;"><%= ciudad %>, <%= hoy %></p>
+    <p class="izq" style="margin-top:18px;">Señor (a)<br>
+      <%= v(arr.nombre) %><br>
+      <%= v(inm.direccion) %><br>
+      <%= ciudad %>, Quindío</p>
+
+    <p class="izq" style="margin:18px 0 14px;">Ref: Notificación Incremento del canon de arrendamiento</p>
+
+    <p>Por medio de la presente, se informa que, a partir del <%= fechaEfectiva %> hasta el <%= fechaFinVigencia %>, se incrementa en un <%= inc.porcentaje %>%<% if (esIPC) { %> (valor IPC del año <%= anioIPC %>)<% } %> el canon mensual de arrendamiento correspondiente al inmueble de la <%= v(inm.direccion) %> en <%= ciudad %>, quedando en <%= String(canonLetras).replace(/\s*\(\$.*$/, '').toUpperCase() %> ($<%= Number(inc.canon_nuevo).toLocaleString('es-CO') %>).</p>
+
+    <p style="margin-top:26px;">Cualquier inquietud favor comunicarse al número <%= tel %> de la ciudad de <%= ciudad %> Quindío.</p>
+
+    <p class="izq" style="margin-top:26px;">Cordialmente,</p>
+    <p class="izq">Administrador, <%= empresa.nombre ? 'Espacio & Estilo Inmobiliaria' : '' %></p>
+
+    <div class="firma-c">
+      <div class="linea-f"></div>
+      <div>NOMBRE: <%= v(empresa.representante) %></div>
+      <div>C.C. <%= v(empresa.cedula) %></div>
+      <div>DE: <%= v(empresa.cedula_expedicion || ciudad + ', Quindío') %></div>
+    </div>
   </div>
-
-  <div class="membrete">
-    <strong><%= empresa.nombre %></strong><br>
-    <% if (empresa.nit) { %>NIT <%= empresa.nit %><br><% } %>
-    <%= empresa.direccion %> — <%= empresa.ciudad %><br>
-    Tel. <%= empresa.telefono %><% if (empresa.correo) { %> — <%= empresa.correo %><% } %>
-  </div>
-  <p>Armenia, Quindío, <%= hoy %></p>
-  <p>Señor(a)<br><strong><%= arr.nombre || '—' %></strong><br>Documento: <%= arr.documento || '—' %><br>Inmueble: <%= inm.direccion || '—' %></p>
-
-  <p><strong>Asunto: Comunicación de incremento del canon de arrendamiento — Contrato <%= (contrato && contrato.numero) || '' %></strong></p>
-
-  <p>Cordial saludo.</p>
-  <p>Por medio de la presente, <%= empresa.nombre %> le comunica que, conforme a lo pactado en el contrato de arrendamiento del inmueble ubicado en <%= inm.direccion || '—' %>, el canon mensual será reajustado a partir del <strong><%= fechaEfectiva %></strong>, aplicando un incremento del <strong><%= inc.porcentaje %>%</strong> (<%= inc.tipo %>).</p>
-
-  <table>
-    <tr><td>Canon actual</td><td>$<%= inc.canon_anterior.toLocaleString('es-CO') %></td></tr>
-    <tr><td>Incremento</td><td><%= inc.porcentaje %>%</td></tr>
-    <tr><td>Nuevo canon mensual</td><td><strong>$<%= inc.canon_nuevo.toLocaleString('es-CO') %></strong></td></tr>
-    <tr><td>Vigente desde</td><td><%= fechaEfectiva %></td></tr>
-  </table>
-
-  <p>Agradecemos su atención y quedamos atentos a cualquier inquietud.</p>
-
-  <p class="firma">Atentamente,<br><br>______________________________<br><% if (empresa.representante) { %><strong><%= empresa.representante %></strong><br><% } %><%= empresa.nombre %><br><%= empresa.ciudad %></p>
+</div>
 </body>
 </html>

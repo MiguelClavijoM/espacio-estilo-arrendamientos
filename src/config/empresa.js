@@ -6,7 +6,7 @@ const path = require('path');
 
 let privada = {};
 try {
-  privada = JSON.parse(fs.readFileSync(path.join(__dirname, 'empresa.privada.json'), 'utf8'));
+  privada = JSON.parse(process.env.EMPRESA_PRIVADA_JSON || fs.readFileSync(path.join(__dirname, 'empresa.privada.json'), 'utf8'));
 } catch (e) { /* opcional */ }
 
 module.exports = {

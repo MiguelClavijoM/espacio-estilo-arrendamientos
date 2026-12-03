@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ESPACIO & ESTILO INMOBILIARIA — Prototipo</title>
   <link rel="icon" type="image/png" href="/img/logo.png">
   <link rel="stylesheet" href="/css/style.css">
@@ -9,7 +10,8 @@
 <body>
   <nav class="navbar">
     <a class="brand" href="/"><img src="/img/logo.png" alt="Espacio &amp; Estilo Inmobiliaria"></a>
-    <ul>
+    <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-nav">&#9776;</button>
+    <ul id="menu-nav">
       <li><a href="/">Tablero</a></li>
       <li><a href="/propietarios">Propietarios</a></li>
       <li><a href="/arrendatarios">Arrendatarios</a></li>
@@ -21,5 +23,8 @@
       <li><a href="/servicios">Servicios públicos</a></li>
       <li><a href="/prediales">Prediales</a></li>
     </ul>
+    <% if (usuario) { %>
+    <form class="salir" method="POST" action="/logout"><span><%= usuario.nombre %></span><button type="submit">Cerrar sesión</button></form>
+    <% } %>
   </nav>
   <main class="container">

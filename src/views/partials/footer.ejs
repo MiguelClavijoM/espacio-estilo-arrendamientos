@@ -26,5 +26,133 @@
   });
 })();
 </script>
+<script>
+// Buscador para las listas: por todas las columnas o por una columna específica.
+(function () {
+  if (location.pathname === '/') return; // el tablero no lleva buscador
+  const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const plano = t => norm(t).replace(/[.,$\s]/g, ''); // para buscar cifras sin puntos ni $
+  document.querySelectorAll('main table').forEach(function (tabla) {
+    const todas = Array.from(tabla.rows);
+    const cab = todas.find(function (tr) { return tr.querySelector('th'); });
+    const ths = cab ? Array.from(cab.cells) : [];
+    const filas = todas.filter(function (tr) { return tr !== cab && tr.querySelector('td'); });
+    if (!ths.length || !filas.length) return;
+    const caja = document.createElement('div');
+    caja.className = 'buscador';
+    const sel = document.createElement('select');
+    sel.innerHTML = '<option value="-1">Todas las columnas</option>' + ths.map(function (th, i) {
+      const t = th.textContent.trim();
+      return t && !/^acciones$/i.test(t) ? '<option value="' + i + '">' + t.replace(/</g, '&lt;') + '</option>' : '';
+    }).join('');
+    const inp = document.createElement('input');
+    inp.type = 'search'; inp.placeholder = 'Buscar por nombre, estado, ID, cualquier dato…';
+    const ord = document.createElement('select'); ord.className = 'orden'; ord.title = 'Ordenar por';
+    ord.innerHTML = '<option value="-1">Ordenar por…</option>' + ths.map(function (th, i) {
+      const t = th.textContent.trim();
+      return t && !/^acciones$/i.test(t) ? '<option value="' + i + '">Ordenar por: ' + t.replace(/</g, '&lt;') + '</option>' : '';
+    }).join('');
+    const dir = document.createElement('button'); dir.type = 'button'; dir.className = 'dir'; dir.title = 'Cambiar sentido'; dir.textContent = '↑ A-Z';
+    let asc = true;
+    const cnt = document.createElement('span'); cnt.className = 'buscador-cnt';
+    const limpiar = document.createElement('button'); limpiar.type = 'button'; limpiar.textContent = 'Limpiar';
+    caja.append(inp, sel, ord, dir, limpiar, cnt);
+    tabla.parentNode.insertBefore(caja, tabla);
+    const vacio = document.createElement('tr'); vacio.className = 'sin-resultados'; vacio.style.display = 'none';
+    vacio.innerHTML = '<td colspan="' + ths.length + '">Sin resultados para la búsqueda.</td>';
+    filas[filas.length - 1].parentNode.appendChild(vacio);
+    const textos = filas.map(function (tr) { return Array.from(tr.cells).map(function (c) { return c.textContent; }); });
+    function filtrar() {
+      const q = norm(inp.value), qp = plano(inp.value), col = parseInt(sel.value, 10);
+      const palabras = q.split(' ').filter(Boolean);
+      let n = 0;
+      filas.forEach(function (tr, i) {
+        const celdas = col >= 0 ? [textos[i][col] || ''] : textos[i];
+        const todo = norm(celdas.join(' | ')), todoP = plano(celdas.join(''));
+        const ok = !palabras.length || palabras.every(function (w) { return todo.indexOf(w) >= 0; }) || (qp && todoP.indexOf(qp) >= 0);
+        tr.style.display = ok ? '' : 'none';
+        if (ok) n++;
+      });
+      vacio.style.display = n ? 'none' : '';
+      cnt.textContent = (q ? n + ' de ' : '') + filas.length + ' registro' + (filas.length === 1 ? '' : 's');
+    }
+    // Ordenar: números y dinero por valor, fechas y textos de forma natural (PG-2 antes que PG-10). Vacíos al final.
+    const original = filas.slice();
+    const numDe = function (t) {
+      const m = String(t).trim().match(/^\$?\s*(-?\d[\d.]*)(?:,(\d+))?\s*(?:%|días|dias)?$/i);
+      return m ? parseFloat(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2] : '')) : null;
+    };
+    const vacioV = function (t) { const x = String(t).trim(); return x === '' || x === '—' || x === '-'; };
+    function ordenar() {
+      const col = parseInt(ord.value, 10);
+      const lista = col < 0 ? original.slice() : filas.map(function (tr, i) { return { tr: tr, t: textos[filas.indexOf(tr)][col] || '' }; })
+        .sort(function (a, b) {
+          const va = vacioV(a.t), vb = vacioV(b.t);
+          if (va || vb) return va === vb ? 0 : (va ? 1 : -1);
+          const na = numDe(a.t), nb = numDe(b.t);
+          const c = (na !== null && nb !== null) ? na - nb : a.t.localeCompare(b.t, 'es', { numeric: true, sensitivity: 'base' });
+          return asc ? c : -c;
+        }).map(function (o) { return o.tr; });
+      const padre = vacio.parentNode;
+      lista.forEach(function (tr) { padre.insertBefore(tr, vacio); });
+      dir.textContent = asc ? '↑ A-Z' : '↓ Z-A';
+      ths.forEach(function (th, i) {
+        const f = th.querySelector('.flecha'); if (!f) return;
+        const activa = i === col;
+        f.textContent = activa ? (asc ? '▲' : '▼') : '↕';
+        f.classList.toggle('activa', activa);
+        th.setAttribute('aria-sort', activa ? (asc ? 'ascending' : 'descending') : 'none');
+      });
+    }
+    ord.addEventListener('change', ordenar);
+    dir.addEventListener('click', function () { asc = !asc; ordenar(); });
+    // Clic en el título de una columna (escritorio) también ordena.
+    ths.forEach(function (th, i) {
+      const t = th.textContent.trim();
+      if (!t || /^acciones$/i.test(t)) return;
+      th.classList.add('ordenable');
+      const fl = document.createElement('span'); fl.className = 'flecha'; fl.setAttribute('aria-hidden', 'true'); fl.textContent = '↕';
+      th.appendChild(fl);
+      th.addEventListener('click', function () {
+        if (parseInt(ord.value, 10) === i) asc = !asc; else { ord.value = String(i); asc = true; }
+        ordenar();
+      });
+    });
+    inp.addEventListener('input', filtrar);
+    sel.addEventListener('change', filtrar);
+    limpiar.addEventListener('click', function () { inp.value = ''; sel.value = '-1'; ord.value = '-1'; asc = true; ordenar(); filtrar(); inp.focus(); });
+    const qIni = new URLSearchParams(location.search).get('q'); // ej.: /contratos?q=Vigente
+    if (qIni) inp.value = qIni;
+    filtrar();
+  });
+})();
+</script>
+<script>
+// Móvil: menú desplegable y tablas en formato de tarjetas (cada celda muestra su título).
+(function () {
+  const btn = document.getElementById('menu-btn'), nav = document.querySelector('.navbar');
+  if (btn) btn.addEventListener('click', function () {
+    const abierto = nav.classList.toggle('abierto');
+    btn.setAttribute('aria-expanded', abierto); btn.innerHTML = abierto ? '&times;' : '&#9776;';
+  });
+  document.querySelectorAll('main table').forEach(function (t) {
+    if (t.classList.contains('sp-grid')) return;
+    const cab = Array.from(t.rows).find(function (tr) { return tr.querySelector('th'); });
+    if (!cab) return;
+    const titulos = Array.from(cab.cells).map(function (c) { const k = c.cloneNode(true); k.querySelectorAll('.flecha').forEach(function (f) { f.remove(); }); return k.textContent.trim(); });
+    Array.from(t.rows).forEach(function (tr) {
+      if (tr === cab) return;
+      Array.from(tr.cells).forEach(function (td, i) {
+        if (titulos[i]) td.setAttribute('data-label', titulos[i]);
+        if (td.classList.contains('actions')) return;
+        const v = document.createElement('span'); v.className = 'v'; // agrupa el contenido para que quede a la derecha del título
+        while (td.firstChild) v.appendChild(td.firstChild);
+        td.appendChild(v);
+      });
+    });
+    t.classList.add('tabla-movil');
+  });
+})();
+</script>
 </body>
 </html>

@@ -111,6 +111,7 @@ module.exports = {
       mantenimientos: makeRepo('mantenimientos'),
       servicios: makeRepo('servicios'),
       prediales: makeRepo('prediales'),
+      usuarios: makeRepo('usuarios'),
     };
   },
 };

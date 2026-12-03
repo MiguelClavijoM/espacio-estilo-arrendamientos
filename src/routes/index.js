@@ -6,17 +6,14 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 
-// Fotos de inmuebles: se guardan en disco (src/public/uploads/inmuebles).
-const UPLOAD_DIR = path.join(__dirname, '..', 'public', 'uploads', 'inmuebles');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+// Fotos de inmuebles: llegan a memoria y services/fotos las guarda (Firebase Storage en producción, disco en modo demo).
+const fotos = require('../services/fotos');
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + Math.round(Math.random() * 1e6) + path.extname(file.originalname).toLowerCase()),
-  }),
+  storage: multer.memoryStorage(),
   fileFilter: (req, file, cb) => cb(null, /^image\//.test(file.mimetype)),
   limits: { fileSize: 2 * 1024 * 1024 },
 });
+router.get('/uploads/inmuebles/:archivo', fotos.enviar);
 
 // Envuelve un handler async para capturar errores y pasarlos a Express.
 const h = fn => (req, res, next) => fn(req, res, next).catch(next);
@@ -88,16 +85,19 @@ router.delete('/arrendatarios/:id', h(async (req, res) => {
 router.get('/inmuebles', h(async (req, res) => {
   res.render('inmuebles/list', { items: await repo.inmueblesConPropietario() });
 }));
+const { desdeFormulario, CATALOGO } = require('../services/caracteristicas');
+const limpiarCar = b => { const { sel, cant, otras, descripcion_extra, ...r } = b; return r; };
 router.get('/inmuebles/nuevo', h(async (req, res) => {
-  res.render('inmuebles/form', { item: {}, propietarios: await repo.propietarios.all(), action: '/inmuebles' });
+  res.render('inmuebles/form', { catalogo: CATALOGO, item: {}, propietarios: await repo.propietarios.all(), action: '/inmuebles' });
 }));
 router.post('/inmuebles', upload.array('fotos', 10), h(async (req, res) => {
-  const fotos = (req.files || []).map(f => f.filename);
-  await repo.crear('inmuebles', { ...req.body, fotos });
+  const nombres = await fotos.guardar(req.files);
+  await repo.crear('inmuebles', { ...limpiarCar(req.body), ...desdeFormulario(req.body), fotos: nombres });
   res.redirect('/inmuebles');
 }));
 router.get('/inmuebles/:id/editar', h(async (req, res) => {
   res.render('inmuebles/form', {
+    catalogo: CATALOGO,
     item: await repo.inmuebles.find(req.params.id),
     propietarios: await repo.propietarios.all(),
     action: `/inmuebles/${req.params.id}?_method=PUT`,
@@ -105,15 +105,15 @@ router.get('/inmuebles/:id/editar', h(async (req, res) => {
 }));
 router.put('/inmuebles/:id', upload.array('fotos', 10), h(async (req, res) => {
   const actual = await repo.inmuebles.find(req.params.id);
-  const nuevas = (req.files || []).map(f => f.filename);
-  await repo.inmuebles.update(req.params.id, { ...req.body, fotos: [...((actual && actual.fotos) || []), ...nuevas] });
+  const nuevas = await fotos.guardar(req.files);
+  await repo.inmuebles.update(req.params.id, { ...limpiarCar(req.body), ...desdeFormulario(req.body), fotos: [...((actual && actual.fotos) || []), ...nuevas] });
   res.redirect('/inmuebles');
 }));
 router.post('/inmuebles/:id/fotos/:foto/eliminar', h(async (req, res) => {
   const actual = await repo.inmuebles.find(req.params.id);
   const foto = path.basename(req.params.foto);
   await repo.inmuebles.update(req.params.id, { fotos: ((actual && actual.fotos) || []).filter(f => f !== foto) });
-  fs.unlink(path.join(UPLOAD_DIR, foto), () => {});
+  await fotos.eliminar(foto);
   res.redirect(`/inmuebles/${req.params.id}/editar`);
 }));
 router.delete('/inmuebles/:id', h(async (req, res) => {
@@ -252,10 +252,16 @@ router.get('/incrementos/:id/carta', h(async (req, res) => {
   ]);
   const DIA = 1000 * 60 * 60 * 24;
   const diasAnticipacion = Math.round((new Date(inc.fecha).getTime() - Date.now()) / DIA);
+  const LT = require('../services/letras');
+  const fmt = (d, pad = true) => `${pad ? String(d.getUTCDate()).padStart(2, '0') : d.getUTCDate()} de ${LT.MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+  const ini = new Date(inc.fecha + 'T12:00:00Z');
+  const fin = new Date(ini); fin.setUTCFullYear(fin.getUTCFullYear() + 1); fin.setUTCDate(fin.getUTCDate() - 1);
+  const hoyD = new Date(Date.now() - 5 * 3600 * 1000); // hora de Colombia
   res.render('incrementos/carta', {
     inc, contrato, arr: arr || {}, inm: inm || {},
-    hoy: new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }),
-    fechaEfectiva: new Date(inc.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }),
+    hoy: fmt(hoyD), fechaEfectiva: fmt(ini), fechaFinVigencia: fmt(fin, false),
+    anioIPC: ini.getUTCFullYear() - 1,
+    canonLetras: LT.pesosEnLetras(inc.canon_nuevo),
     diasAnticipacion,
   });
 }));

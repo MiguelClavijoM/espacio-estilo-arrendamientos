@@ -11,3 +11,4 @@ serviceAccountKey*
 # Fotos subidas desde la aplicacion
 src/public/uploads/
 src/config/empresa.privada.json
+src/config/firebase.web.json

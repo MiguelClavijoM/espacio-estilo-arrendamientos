@@ -24,3 +24,10 @@ p{margin:0 0 6px;text-align:justify;}
 .firma .linea.corta{width:calc(100% - 26mm);margin-top:20mm;}
 .blank{border-bottom:1px solid #111;display:inline-block;min-width:60px;}
 @media print{.no-print,.aviso{display:none !important;}}
+@media screen and (max-width:700px){
+  body{padding:0 10px;font-size:11pt;}
+  .no-print{flex-wrap:wrap;position:static;}
+  .firma{width:100%;}
+  .carta{min-height:0 !important;}
+  .carta .marca{width:80%;}
+}

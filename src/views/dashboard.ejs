@@ -2,36 +2,36 @@
 <h1>Tablero de control</h1>
 
 <div class="cards">
-  <div class="card"><div class="num"><%= totales.propietarios %></div>Propietarios</div>
-  <div class="card"><div class="num"><%= totales.arrendatarios %></div>Arrendatarios</div>
-  <div class="card"><div class="num"><%= totales.inmuebles %></div>Inmuebles</div>
-  <div class="card"><div class="num"><%= totales.contratos_vigentes %></div>Contratos vigentes</div>
+  <a class="card card-link" href="/propietarios"><div class="num"><%= totales.propietarios %></div>Propietarios</a>
+  <a class="card card-link" href="/arrendatarios"><div class="num"><%= totales.arrendatarios %></div>Arrendatarios</a>
+  <a class="card card-link" href="/inmuebles"><div class="num"><%= totales.inmuebles %></div>Inmuebles</a>
+  <a class="card card-link" href="/contratos?q=Vigente"><div class="num"><%= totales.contratos_vigentes %></div>Contratos vigentes</a>
 </div>
 
-<h2 class="section-title">Alertas: contratos próximos a vencer (≤90 días)</h2>
+<h2 class="section-title"><a href="/contratos">Alertas: contratos próximos a vencer (≤90 días)</a></h2>
 <% if (vencimientos.length === 0) { %>
   <p class="empty">No hay contratos próximos a vencer.</p>
 <% } else { %>
 <table>
   <tr><th>Contrato</th><th>Tipo</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha fin</th><th>Días restantes</th></tr>
   <% vencimientos.forEach(v => { %>
-  <tr>
-    <td><%= v.numero || '—' %></td><td><%= v.tipo_contrato %></td><td><%= v.inmueble %></td><td><%= v.arrendatario %></td><td><%= v.fecha_fin %></td>
+  <tr class="fila-link" data-href="/contratos/<%= v.id %>/editar" title="Abrir contrato">
+    <td><a href="/contratos/<%= v.id %>/editar"><%= v.numero || '—' %></a></td><td><%= v.tipo_contrato %></td><td><%= v.inmueble %></td><td><%= v.arrendatario %></td><td><%= v.fecha_fin %></td>
     <td><span class="badge <%= v.dias_restantes <= 30 ? 'badge-danger' : 'badge-warn' %>"><%= v.dias_restantes %> días</span></td>
   </tr>
   <% }) %>
 </table>
 <% } %>
 
-<h2 class="section-title">Alertas: arrendatarios en mora</h2>
+<h2 class="section-title"><a href="/pagos?q=En%20mora">Alertas: arrendatarios en mora</a></h2>
 <% if (moras.length === 0) { %>
   <p class="empty">No hay pagos en mora registrados.</p>
 <% } else { %>
 <table>
   <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Canon adeudado</th><th>Días de mora</th><th>Interés de mora (<%= tasaMora %>% mensual)</th><th>Total a pagar</th></tr>
   <% moras.forEach(m => { %>
-  <tr>
-    <td><%= m.contrato_numero %></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
+  <tr class="fila-link" data-href="/pagos/<%= m.pago_id %>/editar" title="Abrir pago">
+    <td><a href="/pagos/<%= m.pago_id %>/editar"><%= m.contrato_numero %></a></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
     <td>$<%= m.valor.toLocaleString('es-CO') %></td>
     <td><span class="badge badge-danger"><%= m.dias_mora %> días</span></td>
     <td>$<%= m.interes_mora.toLocaleString('es-CO') %></td>
@@ -41,7 +41,7 @@
 </table>
 <% } %>
 
-<h2 class="section-title">Incrementos contractuales pendientes</h2>
+<h2 class="section-title"><a href="/incrementos">Incrementos contractuales pendientes</a></h2>
 <p class="note">La carta al arrendatario debe enviarse con un mes de anticipación como mínimo a la fecha del incremento.</p>
 <% if (incrementosPendientes.length === 0) { %>
   <p class="empty">No hay incrementos pendientes.</p>
@@ -49,8 +49,8 @@
 <table>
   <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha</th><th>Tipo</th><th>%</th><th>Canon actual → nuevo</th><th>Carta al arrendatario</th></tr>
   <% incrementosPendientes.forEach(i => { %>
-  <tr>
-    <td><%= i.contrato_numero %></td><td><%= i.inmueble %></td><td><%= i.arrendatario %></td><td><%= i.fecha %></td>
+  <tr class="fila-link" data-href="/incrementos/<%= i.id %>/editar" title="Abrir incremento">
+    <td><a href="/incrementos/<%= i.id %>/editar"><%= i.contrato_numero %></a></td><td><%= i.inmueble %></td><td><%= i.arrendatario %></td><td><%= i.fecha %></td>
     <td><%= i.tipo %></td><td><%= i.porcentaje %>%</td>
     <td>$<%= i.canon_anterior.toLocaleString('es-CO') %> → $<%= i.canon_nuevo.toLocaleString('es-CO') %></td>
     <td>
@@ -63,4 +63,10 @@
 </table>
 <% } %>
 
+<script>
+// Clic en cualquier parte de la fila abre el registro (los botones y enlaces propios siguen funcionando igual).
+document.querySelectorAll('tr.fila-link').forEach(function (tr) {
+  tr.addEventListener('click', function (e) { if (!e.target.closest('a,button,form')) location.href = tr.dataset.href; });
+});
+</script>
 <%- include('partials/footer') %>

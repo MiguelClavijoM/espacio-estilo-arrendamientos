@@ -1,0 +1,32 @@
+# Configuración de Firebase App Hosting (Cloud Run + despliegue automático desde GitHub).
+# Los datos privados NO van aquí: se guardan como secretos (ver pasos de despliegue).
+runConfig:
+  cpu: 1
+  memoryMiB: 512
+  minInstances: 0
+  maxInstances: 2
+
+scripts:
+  runCommand: node src/server.js
+
+env:
+  - variable: DB_DRIVER
+    value: firestore
+    availability:
+      - RUNTIME
+  - variable: NODE_ENV
+    value: production
+    availability:
+      - RUNTIME
+  - variable: SESSION_SECRET
+    secret: ee-session-secret
+    availability:
+      - RUNTIME
+  - variable: FIREBASE_WEB_JSON
+    secret: ee-firebase-web
+    availability:
+      - RUNTIME
+  - variable: EMPRESA_PRIVADA_JSON
+    secret: ee-empresa-privada
+    availability:
+      - RUNTIME

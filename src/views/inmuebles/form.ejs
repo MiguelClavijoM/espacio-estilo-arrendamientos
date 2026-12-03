@@ -28,7 +28,28 @@
   <div><label>Valor de referencia</label><input name="valor_referencia" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor_referencia || '' %>"></div>
   <div><label>N.° de matrícula inmobiliaria</label><input name="matricula" value="<%= item.matricula || '' %>"></div>
   <div><label>Clase de inmueble</label><input name="clase" value="<%= item.clase || '' %>" placeholder="Ej.: Apartamento y parqueadero"></div>
-  <div style="grid-column:1/-1"><label>Descripción (para el contrato)</label><textarea name="descripcion" rows="3" placeholder="Ej.: dos (2) habitaciones, un (1) baño, una (1) cocina, una (1) sala comedor, una (1) zona de ropas/lavado, un (1) calentador"><%= item.descripcion || '' %></textarea></div>
+  <div style="grid-column:1/-1"><label>¿Qué tiene el inmueble? (para el contrato)</label>
+    <% const sel = {}; (item.caracteristicas || []).forEach(c => sel[c.clave] = c.cantidad);
+       const extraTxt = item.descripcion_extra !== undefined ? item.descripcion_extra : (item.caracteristicas ? '' : (item.descripcion || '')); %>
+    <div class="car-grid">
+      <% catalogo.forEach(c => { const on = sel[c.clave] !== undefined; %>
+      <label class="car-item">
+        <input type="checkbox" name="sel" value="<%= c.clave %>" <%= on ? 'checked' : '' %>>
+        <% const et = c.tipo === 'cant' ? c.p : c.s; %><span><%= et.charAt(0).toUpperCase() + et.slice(1) %></span>
+        <% if (c.tipo === 'cant') { %><input type="number" class="car-cant" name="cant[<%= c.clave %>]" min="1" max="99" value="<%= on ? sel[c.clave] : 1 %>" <%= on ? '' : 'disabled' %>><% } %>
+      </label>
+      <% }) %>
+    </div>
+    <div id="car-otras">
+      <% (item.caracteristicas_otras || []).forEach((o, i) => { %>
+      <div class="car-otra"><input name="otras[<%= i %>][nombre]" value="<%= o.nombre %>" placeholder="Elemento"><input type="number" min="1" max="99" name="otras[<%= i %>][cantidad]" value="<%= o.cantidad %>" class="car-cant"><button type="button" class="car-x" title="Quitar">&times;</button></div>
+      <% }) %>
+    </div>
+    <button type="button" class="btn-add" id="car-add" style="margin-top:8px;">+ Agregar otro elemento</button>
+    <label style="margin-top:10px;">Otros detalles (opcional)</label>
+    <input name="descripcion_extra" value="<%= extraTxt %>" placeholder="Texto adicional que irá al final de la descripción">
+    <small class="note">El contrato redacta la frase automáticamente, con los números en letras.</small>
+  </div>
   <div style="grid-column:1/-1"><label>Observaciones</label><textarea name="observaciones" rows="4"><%= item.observaciones || '' %></textarea></div>
   <div style="grid-column:1/-1"><label>Fotos del inmueble</label>
     <div class="fotos-grid">
@@ -50,6 +71,25 @@
   </div>
 </form>
 <script>
+  // Elementos del inmueble: la cantidad solo se activa si la casilla está marcada.
+  document.querySelectorAll('.car-item input[type=checkbox]').forEach(cb => {
+    const n = cb.parentElement.querySelector('.car-cant');
+    if (n) cb.addEventListener('change', () => { n.disabled = !cb.checked; });
+  });
+  const otras = document.getElementById('car-otras');
+  function reindexar() {
+    otras.querySelectorAll('.car-otra').forEach((d, i) => {
+      d.querySelector('input:not([type=number])').name = 'otras[' + i + '][nombre]';
+      d.querySelector('input[type=number]').name = 'otras[' + i + '][cantidad]';
+    });
+  }
+  function bindX(d) { d.querySelector('.car-x').addEventListener('click', () => { d.remove(); reindexar(); }); }
+  otras.querySelectorAll('.car-otra').forEach(bindX);
+  document.getElementById('car-add').addEventListener('click', () => {
+    const d = document.createElement('div'); d.className = 'car-otra';
+    d.innerHTML = '<input placeholder="Elemento (ej.: chimenea)"><input type="number" min="1" max="99" value="1" class="car-cant"><button type="button" class="car-x" title="Quitar">&times;</button>';
+    otras.appendChild(d); reindexar(); bindX(d); d.querySelector('input').focus();
+  });
   // Acumula las fotos elegidas (una a una o varias) y muestra su vista previa.
   const input = document.getElementById('fotos-input');
   const nuevas = document.getElementById('fotos-nuevas');

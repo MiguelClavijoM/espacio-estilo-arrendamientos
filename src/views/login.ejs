@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ingresar — <%= empresa.nombre %></title>
+  <link rel="icon" type="image/png" href="/img/logo.png">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="login-body">
+  <form class="login-card" id="form-login" method="POST" action="/login" autocomplete="on">
+    <img src="/img/logo.png" alt="<%= empresa.nombre %>">
+    <h1>Panel de administración</h1>
+    <% if (sinUsuarios) { %>
+      <div class="login-error">Aún no hay un usuario creado. Ejecute <code>npm run crear-admin</code> en el servidor.</div>
+    <% } %>
+    <div class="login-error" id="login-error" <%- error ? '' : 'style="display:none"' %>><%= error || '' %></div>
+    <input type="hidden" name="next" value="<%= next %>">
+    <% if (fb) { %>
+    <label>Correo</label>
+    <input name="correo" type="email" autocomplete="username" required autofocus>
+    <% } else { %>
+    <label>Usuario</label>
+    <input name="usuario" autocomplete="username" required autofocus>
+    <% } %>
+    <label>Contraseña</label>
+    <input name="clave" type="password" autocomplete="current-password" required>
+    <button class="btn" type="submit" id="btn-entrar">Ingresar</button>
+  </form>
+<% if (fb) { %>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+  import { getAuth, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+  const auth = getAuth(initializeApp(<%- JSON.stringify(fb).replace(/</g, '\\u003c') %>));
+  const form = document.getElementById('form-login'), err = document.getElementById('login-error'), btn = document.getElementById('btn-entrar');
+  const mostrar = m => { err.textContent = m; err.style.display = ''; };
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); err.style.display = 'none'; btn.disabled = true; btn.textContent = 'Entrando…';
+    try {
+      const cred = await signInWithEmailAndPassword(auth, form.correo.value.trim(), form.clave.value);
+      const idToken = await cred.user.getIdToken();
+      const r = await fetch('/login/firebase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken, next: form.next.value }) });
+      const j = await r.json().catch(() => ({}));
+      await signOut(auth); // la sesión la maneja el servidor
+      if (!r.ok) throw new Error(j.error || 'No se pudo iniciar sesión.');
+      location.href = j.next || '/';
+    } catch (ex) {
+      const codigo = ex && ex.code ? String(ex.code) : '';
+      if (codigo.startsWith('auth/')) mostrar(codigo === 'auth/too-many-requests' ? 'Demasiados intentos. Intente más tarde.' : 'Correo o contraseña incorrectos.');
+      else mostrar(ex.message || 'No se pudo iniciar sesión.');
+      btn.disabled = false; btn.textContent = 'Ingresar';
+    }
+  });
+</script>
+<% } %>
+</body>
+</html>
