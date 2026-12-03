@@ -71,7 +71,13 @@ function fechaFirma(iso) {
 }
 
 // Duración aproximada entre dos fechas: "un (1) año", "dos (2) años" o "seis (6) meses".
-function duracion(inicio, fin) {
+function duracion(inicio, fin, mesesFijos) {
+  // Si el contrato trae la duración elegida a mano (en meses), se usa tal cual.
+  const fijos = Math.round(Number(mesesFijos));
+  if (fijos > 0) {
+    if (fijos % 12 === 0) { const y = fijos / 12; return y === 1 ? 'un (1) año' : `${numeroALetras(y)} (${y}) años`; }
+    return fijos === 1 ? 'un (1) mes' : `${numeroALetras(fijos)} (${fijos}) meses`;
+  }
   const i = partesFecha(inicio), f = partesFecha(fin);
   if (!i || !f) return '________';
   const dias = (Date.UTC(f.a, f.m - 1, f.d) - Date.UTC(i.a, i.m - 1, i.d)) / 86400000 + 1;

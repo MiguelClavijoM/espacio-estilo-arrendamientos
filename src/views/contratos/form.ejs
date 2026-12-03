@@ -69,7 +69,21 @@
   <div class="sec-man" style="grid-column:1/-1"><label>Facultades / observaciones</label><textarea name="facultades" rows="3" placeholder="Ej.: cobrar cánones, renovar y firmar contratos de arrendamiento, aplicar incrementos"><%= item.facultades || '' %></textarea></div>
 
   <div><label>Fecha inicio</label><input name="fecha_inicio" type="date" value="<%= item.fecha_inicio || '' %>" required></div>
-  <div><label>Fecha fin</label><input name="fecha_fin" type="date" value="<%= item.fecha_fin || '' %>" required></div>
+  <div><label>Duración del contrato</label>
+    <select id="dur_sel">
+      <option value="">Elegir duración…</option>
+      <option value="6">6 meses</option>
+      <option value="12">1 año (12 meses)</option>
+      <option value="18">18 meses</option>
+      <option value="24">2 años (24 meses)</option>
+      <option value="36">3 años (36 meses)</option>
+      <option value="otro">Otra (indicar meses)</option>
+    </select>
+    <input type="number" id="dur_otro" min="1" max="240" step="1" placeholder="Número de meses" style="display:none;margin-top:6px">
+    <input type="hidden" name="duracion_meses" id="dur_meses" value="<%= item.duracion_meses || '' %>">
+  </div>
+  <div><label>Fecha fin</label><input name="fecha_fin" type="date" value="<%= item.fecha_fin || '' %>" required>
+    <small class="hint" id="dur_hint">La fecha fin se calcula sola con la duración; también puede escribirla a mano.</small></div>
   <div><label>Fecha de firma del contrato</label><input name="fecha_firma" type="date" value="<%= item.fecha_firma || '' %>"></div>
   <div><label>Estado</label>
     <select name="estado" id="estado_normal">
@@ -194,5 +208,48 @@
   document.querySelector('form').addEventListener('change', revisar);
   tipo.addEventListener('change', revisar);
   cargar();
+</script>
+<script>
+  // Duración del contrato: se elige el tiempo y se calcula la fecha fin (o se escribe la fecha fin y se calcula el tiempo).
+  (function () {
+    const ini = document.querySelector('[name="fecha_inicio"]'), fin = document.querySelector('[name="fecha_fin"]');
+    const sel = document.getElementById('dur_sel'), otro = document.getElementById('dur_otro');
+    const hid = document.getElementById('dur_meses'), hint = document.getElementById('dur_hint');
+    const pad = n => String(n).padStart(2, '0');
+    const iso = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    function sumarMeses(txt, m) { // inicio + m meses − 1 día (ej.: 5 ene → 4 ene del año siguiente)
+      const p = txt.split('-').map(Number), t = new Date(Date.UTC(p[0], p[1] - 1 + m, 1));
+      const ult = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+      t.setUTCDate(Math.min(p[2], ult) + 0); t.setUTCDate(t.getUTCDate() - 1); return iso(t);
+    }
+    function mesesEntre(a, b) {
+      const x = a.split('-').map(Number), y = b.split('-').map(Number);
+      return Math.round(((Date.UTC(y[0], y[1] - 1, y[2]) - Date.UTC(x[0], x[1] - 1, x[2])) / 86400000 + 1) / 30.4375);
+    }
+    function texto(m) { return m % 12 === 0 ? (m / 12) + (m === 12 ? ' año' : ' años') + ' (' + m + ' meses)' : m + (m === 1 ? ' mes' : ' meses'); }
+    function mostrar(m) {
+      hid.value = m || '';
+      const preset = Array.from(sel.options).some(o => o.value === String(m));
+      sel.value = !m ? '' : (preset ? String(m) : 'otro');
+      otro.style.display = sel.value === 'otro' ? '' : 'none';
+      if (sel.value === 'otro') otro.value = m;
+      hint.textContent = m ? 'Duración: ' + texto(m) + (fin.value ? ' — termina el ' + fin.value + '.' : '.') : 'La fecha fin se calcula sola con la duración; también puede escribirla a mano.';
+    }
+    function aplicar(m) { // se eligió la duración → se calcula la fecha fin
+      if (!m || m < 1) { mostrar(0); return; }
+      if (ini.value) fin.value = sumarMeses(ini.value, m);
+      mostrar(m);
+    }
+    sel.addEventListener('change', function () {
+      if (sel.value === 'otro') { otro.style.display = ''; otro.focus(); return; }
+      otro.style.display = 'none'; aplicar(Number(sel.value));
+    });
+    otro.addEventListener('input', function () { aplicar(Math.round(Number(otro.value))); });
+    ini.addEventListener('change', function () { fin.min = ini.value; const m = Number(hid.value); if (m) aplicar(m); });
+    fin.addEventListener('change', function () { if (ini.value && fin.value) mostrar(mesesEntre(ini.value, fin.value)); });
+    // Estado inicial al abrir el formulario.
+    fin.min = ini.value || '';
+    if (Number(hid.value)) mostrar(Number(hid.value)); else if (ini.value && fin.value) mostrar(mesesEntre(ini.value, fin.value));
+  })();
 </script>
 <%- include('../partials/footer') %>

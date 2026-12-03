@@ -160,8 +160,9 @@ function normalizarContrato(b) {
   }
   return { ...b, ...base, tipo_contrato: 'Arrendamiento' };
 }
+const normalizarConDuracion = b => ({ ...normalizarContrato(b), duracion_meses: Number(b.duracion_meses) || 0 });
 router.post('/contratos', h(async (req, res) => {
-  await repo.crear('contratos', normalizarContrato(req.body));
+  await repo.crear('contratos', normalizarConDuracion(req.body));
   res.redirect('/contratos');
 }));
 router.get('/contratos/:id/editar', h(async (req, res) => {
@@ -171,7 +172,7 @@ router.get('/contratos/:id/editar', h(async (req, res) => {
   res.render('contratos/form', { item, action: `/contratos/${req.params.id}?_method=PUT`, inmuebles, arrendatarios, propietarios });
 }));
 router.put('/contratos/:id', h(async (req, res) => {
-  await repo.contratos.update(req.params.id, normalizarContrato(req.body));
+  await repo.contratos.update(req.params.id, normalizarConDuracion(req.body));
   res.redirect('/contratos');
 }));
 router.delete('/contratos/:id', h(async (req, res) => {
