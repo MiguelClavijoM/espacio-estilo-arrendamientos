@@ -1,0 +1,7 @@
+<span class="desc-doc">
+  <select class="sel-doc" aria-label="Tipo de documento">
+    <option value="">Documento…</option>
+    <% opciones.forEach(o => { %><option value="<%= o[1] %>" data-nueva="<%= o[2] ? '1' : '' %>"><%= o[0] %></option><% }) %>
+  </select>
+  <button type="button" class="btn btn-small btn-ok btn-descargar" disabled>Descargar</button>
+</span>

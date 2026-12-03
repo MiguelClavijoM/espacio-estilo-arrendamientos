@@ -73,7 +73,7 @@
     const vacio = document.createElement('tr'); vacio.className = 'sin-resultados'; vacio.style.display = 'none';
     vacio.innerHTML = '<td colspan="' + ths.length + '">Sin resultados para la búsqueda.</td>';
     filas[filas.length - 1].parentNode.appendChild(vacio);
-    const textos = filas.map(function (tr) { return Array.from(tr.cells).map(function (c) { return c.textContent; }); });
+    const textos = filas.map(function (tr) { return Array.from(tr.cells).map(function (c) { return c.classList.contains('actions') ? '' : c.textContent; }); });
     const extra = filas.map(function (tr) { return tr._det ? tr._det.textContent : ''; }); // datos del desplegable (+) también se buscan
     function filtrar() {
       const q = norm(inp.value), qp = plano(inp.value), col = parseInt(sel.value, 10);
@@ -194,6 +194,21 @@
     tr.classList.toggle('con-detalle', abre);
     b.textContent = abre ? '\u2212' : '+';
     b.setAttribute('aria-expanded', abre);
+  });
+})();
+</script>
+<script>
+// Documentos: se elige el tipo en el desplegable y luego se pulsa «Descargar».
+(function () {
+  document.addEventListener('change', function (e) {
+    const sel = e.target.closest('.sel-doc'); if (!sel) return;
+    sel.parentNode.querySelector('.btn-descargar').disabled = !sel.value;
+  });
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('.btn-descargar'); if (!b) return;
+    const sel = b.parentNode.querySelector('.sel-doc'); if (!sel || !sel.value) return;
+    const op = sel.options[sel.selectedIndex];
+    if (op.getAttribute('data-nueva')) window.open(sel.value, '_blank'); else window.location.href = sel.value;
   });
 })();
 </script>

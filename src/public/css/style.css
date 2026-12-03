@@ -228,3 +228,9 @@ tr.con-detalle>td{background:#eef3f9;}
 .btn-word{background:#2b579a;}.btn-word:hover{background:#1e3f73;}
 
 .badge-gris{background:#6b7785;}
+
+.desc-doc{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap;}
+.sel-doc{padding:3px 6px;font-size:13px;border-radius:6px;width:auto;min-width:120px;}
+.btn-descargar:disabled{opacity:.45;cursor:not-allowed;}
+.desc-doc{flex-wrap:wrap;}
+.sel-doc{min-width:0;width:112px;padding:3px 4px;font-size:12px;}
