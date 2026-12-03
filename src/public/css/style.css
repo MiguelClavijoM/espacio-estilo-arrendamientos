@@ -145,7 +145,7 @@ form.inline{display:inline;}
   table.tabla-movil td.actions .btn,table.tabla-movil td.actions button{padding:10px 14px;font-size:14px;margin:0;}
   table.tabla-movil tr.sin-resultados{border:0;box-shadow:none;background:transparent;}
   table.tabla-movil tr.sin-resultados td{justify-content:center;}
-  .sp-grid{display:block;overflow-x:auto;}
+  .sp-grid{display:none;}
 }
 @media (max-width:700px){
   table.tabla-movil td .v{min-width:0;text-align:right;overflow-wrap:anywhere;}
@@ -153,7 +153,6 @@ form.inline{display:inline;}
 }
 @media (min-width:1001px) and (max-width:1300px){
   .navbar ul{gap:12px;}
-  .navbar .salir span{display:none;}
 }
 .navbar .salir{margin-left:auto;}
 .navbar .brand{margin-right:20px;}
@@ -268,4 +267,32 @@ tr.con-detalle>td{background:#eef3f9;}
   table.tabla-movil td.actions button.btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;line-height:1.2;padding:10px 12px;font-size:14px;text-align:center;}
   table.tabla-movil td.actions .desc-doc{flex:1 1 100%;}
   table.tabla-movil td.actions .desc-doc .btn-descargar{display:inline-flex;}
+}
+
+/* Servicios públicos: tarjetas por inmueble (solo móvil) */
+.sp-cards{display:none;}
+@media (max-width:700px){
+  .sp-cards{display:block;}
+  .sp-card{background:#fff;border:1px solid #dde3ea;border-radius:8px;margin:0 0 12px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .sp-card-t{margin:0 0 8px;font-size:15px;color:var(--primary,#1f4e79);}
+  .sp-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #eef1f5;font-size:14px;flex-wrap:wrap;}
+  .sp-row .sp-s{font-weight:bold;flex:0 0 72px;}
+  .sp-row .sp-n{flex:1 1 auto;}
+  .sp-vacio{margin:6px 0 10px;font-style:italic;color:#6b7785;}
+  .sp-btn{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:10px;font-size:14px;}
+}
+
+/* Sesión: en escritorio solo un círculo con la inicial (el correo va en el tooltip) y un botón de salida compacto */
+.navbar .salir{gap:8px;flex-shrink:0;}
+.navbar .salir .avatar{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);font-weight:bold;font-size:14px;cursor:default;}
+.navbar .salir .correo{display:none;}
+.navbar .salir .btn-salir{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center;}
+.navbar .salir .btn-salir:hover{background:rgba(255,255,255,.15);}
+.navbar .salir .btn-salir .txt{display:none;}
+@media (max-width:1000px){
+  .navbar .salir .avatar{display:none;}
+  .navbar .salir .correo{display:inline;overflow-wrap:anywhere;font-size:14px;}
+  .navbar .salir .btn-salir{width:auto;height:auto;padding:10px 14px;}
+  .navbar .salir .btn-salir svg{display:none;}
+  .navbar .salir .btn-salir .txt{display:inline;}
 }

@@ -7,13 +7,13 @@
     <th colspan="2">Agua</th><th colspan="2">Energía</th><th colspan="2">Gas</th><th rowspan="2">Acciones</th>
   </tr>
   <tr><th>N.° contrato</th><th>Bloqueo</th><th>N.° contrato</th><th>Bloqueo</th><th>N.° contrato</th><th>Bloqueo</th></tr>
-  <% filas.forEach(f => { const r = f.registro; %>
-  <tr>
+  <% filas.forEach((f, idx) => { const r = f.registro; %>
+  <tr data-card="sp-card-<%= idx %>">
     <td><%= f.inmueble.numero || '' %> — <%= f.inmueble.direccion %></td>
     <% ['agua','energia','gas'].forEach(s => { %>
       <% if (r) { %>
       <td><%= r[s + '_contrato'] || '—' %></td>
-      <td><span class="badge <%= r[s + '_bloqueo'] === 'Sí' ? 'badge-ok' : 'badge-warn' %>"><%= r[s + '_bloqueo'] || 'No' %></span></td>
+      <td><span class="badge <%= r[s + '_bloqueo'] === 'Sí' ? 'badge-warn' : 'badge-ok' %>"><%= r[s + '_bloqueo'] || 'No' %></span></td>
       <% } else { %><td colspan="2" class="empty">Sin registrar</td><% } %>
     <% }) %>
     <td class="actions">
@@ -27,4 +27,27 @@
   <% }) %>
   <% if (filas.length === 0) { %><tr><td colspan="8" class="empty">No hay inmuebles registrados.</td></tr><% } %>
 </table>
+
+<%# Versión móvil: una tarjeta por inmueble (la tabla se oculta en pantallas pequeñas) %>
+<div class="sp-cards">
+  <% filas.forEach((f, idx) => { const r = f.registro; %>
+  <div class="sp-card" id="sp-card-<%= idx %>">
+    <h3 class="sp-card-t"><%= f.inmueble.numero || '' %> — <%= f.inmueble.direccion %></h3>
+    <% if (r) { %>
+      <% [['agua','Agua'],['energia','Energía'],['gas','Gas']].forEach(sv => { const k = sv[0]; %>
+      <div class="sp-row">
+        <span class="sp-s"><%= sv[1] %></span>
+        <span class="sp-n">N.° contrato: <strong><%= r[k + '_contrato'] || '—' %></strong></span>
+        <span class="badge <%= r[k + '_bloqueo'] === 'Sí' ? 'badge-warn' : 'badge-ok' %>">Bloqueo: <%= r[k + '_bloqueo'] || 'No' %></span>
+      </div>
+      <% }) %>
+      <a class="btn sp-btn" href="/servicios/<%= r.id %>/editar">Editar</a>
+    <% } else { %>
+      <p class="sp-vacio">Sin registrar</p>
+      <a class="btn btn-ok sp-btn" href="/servicios/nuevo?inmueble_id=<%= f.inmueble.id %>">Registrar</a>
+    <% } %>
+  </div>
+  <% }) %>
+  <% if (filas.length === 0) { %><p class="empty">No hay inmuebles registrados.</p><% } %>
+</div>
 <%- include('../partials/footer') %>

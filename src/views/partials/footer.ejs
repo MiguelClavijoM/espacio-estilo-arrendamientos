@@ -74,6 +74,7 @@
     vacio.innerHTML = '<td colspan="' + ths.length + '">Sin resultados para la búsqueda.</td>';
     filas[filas.length - 1].parentNode.appendChild(vacio);
     const textos = filas.map(function (tr) { return Array.from(tr.cells).map(function (c) { return c.classList.contains('actions') ? '' : c.textContent; }); });
+    filas.forEach(function (tr) { tr._card = tr.dataset.card ? document.getElementById(tr.dataset.card) : null; });
     const extra = filas.map(function (tr) { return tr._det ? tr._det.textContent : ''; }); // datos del desplegable (+) también se buscan
     function filtrar() {
       const q = norm(inp.value), qp = plano(inp.value), col = parseInt(sel.value, 10);
@@ -86,6 +87,7 @@
         const ok = !palabras.length || palabras.every(function (w) { return todo.indexOf(w) >= 0; }) || (qp && todoP.indexOf(qp) >= 0);
         tr.style.display = ok ? '' : 'none';
         if (tr._det) tr._det.classList.toggle('filtrado', !ok);
+        if (tr._card) tr._card.style.display = ok ? '' : 'none';
         if (ok) n++;
       });
       vacio.style.display = n ? 'none' : '';
@@ -110,7 +112,7 @@
           return asc ? c : -c;
         }).map(function (o) { return o.tr; });
       const padre = vacio.parentNode;
-      lista.forEach(function (tr) { padre.insertBefore(tr, vacio); if (tr._det) padre.insertBefore(tr._det, vacio); });
+      lista.forEach(function (tr) { padre.insertBefore(tr, vacio); if (tr._det) padre.insertBefore(tr._det, vacio); if (tr._card) tr._card.parentNode.appendChild(tr._card); });
       dir.textContent = asc ? '↑ A-Z' : '↓ Z-A';
       guardarFiltros();
       ths.forEach(function (th, i) {
