@@ -8,6 +8,7 @@ const store = require('./db/datastore');
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+app.locals.empresa = require('./config/empresa');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 

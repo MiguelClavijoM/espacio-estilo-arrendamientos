@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<h1><%= item.id ? 'Editar mantenimiento' : 'Nuevo mantenimiento' %></h1>
+<form method="POST" action="<%= action %>" class="form-grid">
+  <div style="grid-column:1/-1"><label>Inmueble</label>
+    <select name="inmueble_id" required>
+      <option value="">Seleccione...</option>
+      <% inmuebles.forEach(i => { %><option value="<%= i.id %>" <%= item.inmueble_id == i.id ? 'selected' : '' %>><%= i.numero || i.id %> — <%= i.direccion %></option><% }) %>
+    </select>
+  </div>
+  <div><label>Tipo de arreglo</label>
+    <select name="tipo">
+      <% tipos.forEach(t => { %><option <%= item.tipo === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select>
+  </div>
+  <div><label>Valor ($)</label><input name="valor" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor || '' %>"></div>
+  <div><label>Fecha de solicitud</label><input name="fecha_solicitud" type="date" value="<%= item.fecha_solicitud || '' %>" required></div>
+  <div><label>Fecha de terminación del trabajo</label><input name="fecha_terminacion" type="date" value="<%= item.fecha_terminacion || '' %>"></div>
+  <div style="grid-column:1/-1"><label>Descripción</label><textarea name="descripcion" rows="3"><%= item.descripcion || '' %></textarea></div>
+  <div style="grid-column:1/-1;margin-top:8px;">
+    <button class="btn" type="submit">Guardar</button>
+    <a href="/mantenimientos" style="margin-left:8px;">Cancelar</a>
+  </div>
+</form>
+<%- include('../partials/footer') %>

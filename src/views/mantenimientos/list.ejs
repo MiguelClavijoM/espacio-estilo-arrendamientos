@@ -1,0 +1,21 @@
+<%- include('../partials/header') %>
+<div class="toolbar"><h1>Mantenimientos y arreglos</h1><a class="btn" href="/mantenimientos/nuevo">+ Nuevo mantenimiento</a></div>
+<table>
+  <tr><th>N.° mantenimiento</th><th>Inmueble</th><th>Tipo de arreglo</th><th>Fecha solicitud</th><th>Fecha terminación</th><th>Estado</th><th>Valor</th><th>Acciones</th></tr>
+  <% items.forEach(it => { %>
+  <tr>
+    <td><%= it.numero || '—' %></td><td><%= it.inmueble %></td><td><%= it.tipo %></td>
+    <td><%= it.fecha_solicitud %></td><td><%= it.fecha_terminacion || '—' %></td>
+    <td><span class="badge <%= it.estado === 'Terminado' ? 'badge-ok' : 'badge-warn' %>"><%= it.estado %></span></td>
+    <td>$<%= (it.valor || 0).toLocaleString('es-CO') %></td>
+    <td class="actions">
+      <a class="btn btn-small" href="/mantenimientos/<%= it.id %>/editar">Editar</a>
+      <form class="inline" method="POST" action="/mantenimientos/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar mantenimiento?');">
+        <button class="btn btn-small btn-danger" type="submit">Eliminar</button>
+      </form>
+    </td>
+  </tr>
+  <% }) %>
+  <% if (items.length === 0) { %><tr><td colspan="8" class="empty">No hay mantenimientos registrados.</td></tr><% } %>
+</table>
+<%- include('../partials/footer') %>

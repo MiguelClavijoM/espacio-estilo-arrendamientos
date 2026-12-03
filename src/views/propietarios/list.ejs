@@ -1,11 +1,11 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Propietarios</h1><a class="btn" href="/propietarios/nuevo">+ Nuevo propietario</a></div>
 <table>
-  <tr><th>N.° propietario</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th>Acciones</th></tr>
+  <tr><th>N.° propietario</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Dirección</th><th>Matrícula inmobiliaria</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>
   <tr>
     <td><%= it.numero || '—' %></td><td><%= it.nombre %></td><td><%= it.documento %></td>
-    <td><%= it.telefono || '' %></td><td><%= it.correo || '' %></td><td><%= it.direccion || '' %></td>
+    <td><%= it.telefono || '' %></td><td><%= it.correo || '' %></td><td><%= it.direccion || '' %></td><td><%= it.matricula || '—' %></td>
     <td class="actions">
       <a class="btn btn-small" href="/propietarios/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/propietarios/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar propietario?');">
@@ -14,6 +14,6 @@
     </td>
   </tr>
   <% }) %>
-  <% if (items.length === 0) { %><tr><td colspan="7" class="empty">No hay propietarios registrados.</td></tr><% } %>
+  <% if (items.length === 0) { %><tr><td colspan="8" class="empty">No hay propietarios registrados.</td></tr><% } %>
 </table>
 <%- include('../partials/footer') %>

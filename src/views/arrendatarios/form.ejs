@@ -3,11 +3,41 @@
 <form method="POST" action="<%= action %>" class="form-grid">
   <div><label>Nombre</label><input name="nombre" value="<%= item.nombre || '' %>" required></div>
   <div><label>Documento</label><input name="documento" value="<%= item.documento || '' %>" required></div>
+  <div><label>Ciudad de expedición del documento</label><input name="expedicion" value="<%= item.expedicion || '' %>" placeholder="Ej.: Ibagué"></div>
   <div><label>Teléfono</label><input name="telefono" value="<%= item.telefono || '' %>"></div>
   <div><label>Correo</label><input name="correo" type="email" value="<%= item.correo || '' %>"></div>
+  <div style="grid-column:1/-1">
+    <div id="codeudores"></div>
+    <button type="button" class="btn-add" id="add-codeudor">+ Agregar codeudor</button>
+  </div>
   <div style="grid-column:1/-1;margin-top:8px;">
     <button class="btn" type="submit">Guardar</button>
     <a href="/arrendatarios" style="margin-left:8px;">Cancelar</a>
   </div>
 </form>
+<script>
+  // Codeudores: se pueden agregar los que se necesiten.
+  const existentes = <%- JSON.stringify(item.codeudores && item.codeudores.length ? item.codeudores : (item.codeudor_nombre ? [{ nombre: item.codeudor_nombre, documento: item.codeudor_documento || '', expedicion: '', telefono: item.codeudor_telefono || '', correo: item.codeudor_correo || '' }] : [])).replace(/</g, '\\u003c') %>;
+  const cont = document.getElementById('codeudores');
+  let n = 0;
+  function agregar(c) {
+    c = c || {};
+    const i = n++;
+    const div = document.createElement('div');
+    div.className = 'codeudor-box';
+    div.innerHTML =
+      '<div class="codeudor-head"><h3 class="form-sub">Codeudor</h3><button type="button" class="btn btn-small btn-danger quitar">Quitar</button></div>' +
+      '<div class="form-grid" style="max-width:none">' +
+      '<div><label>Nombre</label><input name="codeudores[' + i + '][nombre]"></div>' +
+      '<div><label>Documento</label><input name="codeudores[' + i + '][documento]"></div>' +
+      '<div><label>Ciudad de expedición</label><input name="codeudores[' + i + '][expedicion]"></div>' +
+      '<div><label>Teléfono</label><input name="codeudores[' + i + '][telefono]"></div>' +
+      '<div><label>Correo</label><input name="codeudores[' + i + '][correo]" type="email"></div></div>';
+    ['nombre', 'documento', 'expedicion', 'telefono', 'correo'].forEach(function (k) { div.querySelector('[name$="[' + k + ']"]').value = c[k] || ''; });
+    div.querySelector('.quitar').addEventListener('click', function () { div.remove(); });
+    cont.appendChild(div);
+  }
+  document.getElementById('add-codeudor').addEventListener('click', function () { agregar(); });
+  existentes.forEach(agregar);
+</script>
 <%- include('../partials/footer') %>

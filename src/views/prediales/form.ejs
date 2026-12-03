@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<h1><%= item.id ? 'Editar impuesto predial' : 'Nuevo impuesto predial' %></h1>
+<form method="POST" action="<%= action %>" class="form-grid">
+  <div style="grid-column:1/-1"><label>Inmueble</label>
+    <select name="inmueble_id" required>
+      <option value="">Seleccione...</option>
+      <% inmuebles.forEach(i => { %><option value="<%= i.id %>" <%= item.inmueble_id == i.id ? 'selected' : '' %>><%= i.numero || i.id %> — <%= i.direccion %></option><% }) %>
+    </select>
+  </div>
+  <div><label>Año</label><input name="anio" type="number" min="2000" max="2100" value="<%= item.anio || new Date().getFullYear() %>" required></div>
+  <div><label>Valor del predial ($)</label><input name="valor_total" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor_total || '' %>" required></div>
+  <div><label>Valor pagado ($)</label><input name="valor_pagado" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor_pagado || 0 %>"></div>
+  <div><label>Pendiente por pagar</label><input value="Se calcula al guardar" disabled></div>
+  <div><label>¿Inmueble para venta?</label>
+    <select name="para_venta" id="para_venta">
+      <% ['No','Sí'].forEach(t => { %><option <%= (item.para_venta || 'No') === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select>
+  </div>
+  <div id="venta_box"><label>Valor de venta del inmueble ($)</label><input name="valor_venta" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor_venta || '' %>"></div>
+  <div style="grid-column:1/-1;margin-top:8px;">
+    <button class="btn" type="submit">Guardar</button>
+    <a href="/prediales" style="margin-left:8px;">Cancelar</a>
+  </div>
+</form>
+<script>
+  const pv = document.getElementById('para_venta'), vb = document.getElementById('venta_box');
+  function t() { vb.style.display = pv.value === 'Sí' ? '' : 'none'; }
+  pv.addEventListener('change', t); t();
+</script>
+<%- include('../partials/footer') %>

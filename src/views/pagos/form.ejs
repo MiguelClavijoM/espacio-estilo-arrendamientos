@@ -1,15 +1,28 @@
 <%- include('../partials/header') %>
 <h1><%= item.id ? 'Editar pago' : 'Registrar pago' %></h1>
 <form method="POST" action="<%= action %>" class="form-grid">
-  <div><label>Contrato</label>
-    <select name="contrato_id" required>
-      <option value="">Seleccione...</option>
-      <% contratos.forEach(c => { %><option value="<%= c.id %>" <%= item.contrato_id == c.id ? 'selected' : '' %>><%= c.numero || c.id %> — <%= c.inmueble %> (<%= c.arrendatario %>)</option><% }) %>
+  <div><label>Tipo de movimiento</label>
+    <select name="tipo_movimiento">
+      <% ['Crédito','Débito'].forEach(t => { %><option <%= (item.tipo_movimiento || 'Crédito') === t ? 'selected' : '' %>><%= t %></option><% }) %>
     </select>
   </div>
+  <div><label>Pago a nombre de</label>
+    <select name="parte" id="parte">
+      <% ['Arrendatario','Propietario'].forEach(t => { %><option <%= (item.parte || 'Arrendatario') === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select>
+  </div>
+  <div style="grid-column:1/-1"><label>Contrato</label>
+    <select name="contrato_id" id="contrato" required>
+      <option value="">Seleccione...</option>
+      <% contratos.forEach(c => { %>
+      <option value="<%= c.id %>" data-arrendatario="<%= c.arrendatario %>" data-propietario="<%= c.propietario %>" data-inmueble="<%= c.inmueble %>" <%= item.contrato_id == c.id ? 'selected' : '' %>><%= c.numero || c.id %> — <%= c.inmueble %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div style="grid-column:1/-1" class="info-box" id="info">Seleccione un contrato para ver el inmueble y la persona.</div>
   <div><label>Periodo (AAAA-MM)</label><input name="periodo" value="<%= item.periodo || '' %>" placeholder="2026-11" required></div>
   <div><label>Fecha de pago</label><input name="fecha_pago" type="date" value="<%= item.fecha_pago || '' %>"></div>
-  <div><label>Valor</label><input name="valor" type="number" step="0.01" value="<%= item.valor || '' %>" required></div>
+  <div><label>Valor</label><input name="valor" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor || '' %>" required></div>
   <div><label>Estado</label>
     <select name="estado">
       <% ['Pagado','Pendiente','En mora'].forEach(t => { %><option <%= item.estado === t ? 'selected' : '' %>><%= t %></option><% }) %>
@@ -21,4 +34,14 @@
     <a href="/pagos" style="margin-left:8px;">Cancelar</a>
   </div>
 </form>
+<script>
+  const selC = document.getElementById('contrato'), selP = document.getElementById('parte'), info = document.getElementById('info');
+  function actualizar() {
+    const o = selC.options[selC.selectedIndex];
+    if (!o || !o.value) { info.textContent = 'Seleccione un contrato para ver el inmueble y la persona.'; return; }
+    const nombre = selP.value === 'Propietario' ? o.dataset.propietario : o.dataset.arrendatario;
+    info.innerHTML = '<strong>' + selP.value + ':</strong> ' + nombre + ' &nbsp;|&nbsp; <strong>Inmueble:</strong> ' + o.dataset.inmueble;
+  }
+  selC.addEventListener('change', actualizar); selP.addEventListener('change', actualizar); actualizar();
+</script>
 <%- include('../partials/footer') %>

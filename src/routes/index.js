@@ -2,6 +2,21 @@ const express = require('express');
 const router = express.Router();
 const repo = require('../services/repo');
 const dash = require('../services/dashboard');
+const path = require('path');
+const fs = require('fs');
+const multer = require('multer');
+
+// Fotos de inmuebles: se guardan en disco (src/public/uploads/inmuebles).
+const UPLOAD_DIR = path.join(__dirname, '..', 'public', 'uploads', 'inmuebles');
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (req, file, cb) => cb(null, Date.now() + '-' + Math.round(Math.random() * 1e6) + path.extname(file.originalname).toLowerCase()),
+  }),
+  fileFilter: (req, file, cb) => cb(null, /^image\//.test(file.mimetype)),
+  limits: { fileSize: 2 * 1024 * 1024 },
+});
 
 // Envuelve un handler async para capturar errores y pasarlos a Express.
 const h = fn => (req, res, next) => fn(req, res, next).catch(next);
@@ -11,7 +26,7 @@ router.get('/', h(async (req, res) => {
   const [totales, vencimientos, moras, incrementosPendientes] = await Promise.all([
     dash.resumen(), dash.contratosProximosAVencer(0, 90), dash.arrendatariosEnMora(), dash.incrementosPendientes(),
   ]);
-  res.render('dashboard', { totales, vencimientos, moras, incrementosPendientes });
+  res.render('dashboard', { totales, vencimientos, moras, incrementosPendientes, tasaMora: dash.TASA_MORA_MENSUAL });
 }));
 
 // ---------- Propietarios ----------
@@ -38,6 +53,15 @@ router.delete('/propietarios/:id', h(async (req, res) => {
 }));
 
 // ---------- Arrendatarios ----------
+// Los codeudores llegan como codeudores[0][nombre], codeudores[1][nombre]... (cantidad ilimitada).
+function normalizarArrendatario(body) {
+  const lista = Array.isArray(body.codeudores) ? body.codeudores : Object.values(body.codeudores || {});
+  const codeudores = lista
+    .map(c => ({ nombre: (c.nombre || '').trim(), documento: (c.documento || '').trim(), expedicion: (c.expedicion || '').trim(), telefono: (c.telefono || '').trim(), correo: (c.correo || '').trim() }))
+    .filter(c => c.nombre || c.documento || c.expedicion || c.telefono || c.correo);
+  // Se limpian los campos del formato anterior (un solo codeudor).
+  return { ...body, codeudores, codeudor_nombre: '', codeudor_documento: '', codeudor_telefono: '', codeudor_correo: '' };
+}
 router.get('/arrendatarios', h(async (req, res) => {
   res.render('arrendatarios/list', { items: await repo.arrendatarios.all() });
 }));
@@ -45,14 +69,14 @@ router.get('/arrendatarios/nuevo', (req, res) => {
   res.render('arrendatarios/form', { item: {}, action: '/arrendatarios' });
 });
 router.post('/arrendatarios', h(async (req, res) => {
-  await repo.crear('arrendatarios', req.body);
+  await repo.crear('arrendatarios', normalizarArrendatario(req.body));
   res.redirect('/arrendatarios');
 }));
 router.get('/arrendatarios/:id/editar', h(async (req, res) => {
   res.render('arrendatarios/form', { item: await repo.arrendatarios.find(req.params.id), action: `/arrendatarios/${req.params.id}?_method=PUT` });
 }));
 router.put('/arrendatarios/:id', h(async (req, res) => {
-  await repo.arrendatarios.update(req.params.id, req.body);
+  await repo.arrendatarios.update(req.params.id, normalizarArrendatario(req.body));
   res.redirect('/arrendatarios');
 }));
 router.delete('/arrendatarios/:id', h(async (req, res) => {
@@ -67,8 +91,9 @@ router.get('/inmuebles', h(async (req, res) => {
 router.get('/inmuebles/nuevo', h(async (req, res) => {
   res.render('inmuebles/form', { item: {}, propietarios: await repo.propietarios.all(), action: '/inmuebles' });
 }));
-router.post('/inmuebles', h(async (req, res) => {
-  await repo.crear('inmuebles', req.body);
+router.post('/inmuebles', upload.array('fotos', 10), h(async (req, res) => {
+  const fotos = (req.files || []).map(f => f.filename);
+  await repo.crear('inmuebles', { ...req.body, fotos });
   res.redirect('/inmuebles');
 }));
 router.get('/inmuebles/:id/editar', h(async (req, res) => {
@@ -78,9 +103,18 @@ router.get('/inmuebles/:id/editar', h(async (req, res) => {
     action: `/inmuebles/${req.params.id}?_method=PUT`,
   });
 }));
-router.put('/inmuebles/:id', h(async (req, res) => {
-  await repo.inmuebles.update(req.params.id, req.body);
+router.put('/inmuebles/:id', upload.array('fotos', 10), h(async (req, res) => {
+  const actual = await repo.inmuebles.find(req.params.id);
+  const nuevas = (req.files || []).map(f => f.filename);
+  await repo.inmuebles.update(req.params.id, { ...req.body, fotos: [...((actual && actual.fotos) || []), ...nuevas] });
   res.redirect('/inmuebles');
+}));
+router.post('/inmuebles/:id/fotos/:foto/eliminar', h(async (req, res) => {
+  const actual = await repo.inmuebles.find(req.params.id);
+  const foto = path.basename(req.params.foto);
+  await repo.inmuebles.update(req.params.id, { fotos: ((actual && actual.fotos) || []).filter(f => f !== foto) });
+  fs.unlink(path.join(UPLOAD_DIR, foto), () => {});
+  res.redirect(`/inmuebles/${req.params.id}/editar`);
 }));
 router.delete('/inmuebles/:id', h(async (req, res) => {
   await repo.inmuebles.remove(req.params.id);
@@ -91,14 +125,40 @@ router.delete('/inmuebles/:id', h(async (req, res) => {
 router.get('/contratos', h(async (req, res) => {
   res.render('contratos/list', { items: await repo.contratosDetallados() });
 }));
+// Datos para el panel de "datos faltantes" del formulario de contratos.
+router.get('/contratos/datos.json', h(async (req, res) => {
+  const [propietarios, arrendatarios, inmuebles, servicios] = await Promise.all([
+    repo.propietarios.all(), repo.arrendatarios.all(), repo.inmuebles.all(), repo.servicios.all(),
+  ]);
+  res.json({ propietarios, arrendatarios, inmuebles, servicios });
+}));
 router.get('/contratos/nuevo', h(async (req, res) => {
   const [inmuebles, arrendatarios, propietarios] = await Promise.all([
     repo.inmuebles.all(), repo.arrendatarios.all(), repo.propietarios.all(),
   ]);
   res.render('contratos/form', { item: {}, action: '/contratos', inmuebles, arrendatarios, propietarios });
 }));
+// Mandato: inmuebles_ids llega como texto (uno) o lista (varios); comisión numérica.
+function normalizarContrato(b) {
+  const num = v => Number(String(v || '0').replace(',', '.')) || 0;
+  const base = { inmuebles_ids: [], comision: 0, valor_venta: 0, exclusividad: 'No' };
+  if (b.tipo_contrato === 'Mandato') {
+    return {
+      ...b, ...base, inmuebles_ids: [].concat(b.inmuebles_ids || []).filter(Boolean), comision: num(b.comision), canon_inicial: num(b.canon_inicial),
+      inmueble_id: '', arrendatario_id: '', canon: 0, dia_pago: 0,
+    };
+  }
+  if (b.tipo_contrato === 'Corretaje') {
+    // Corretaje: el propietario encarga la venta de un inmueble; se registra el valor de venta.
+    return {
+      ...b, ...base, comision: num(b.comision), valor_venta: num(b.valor_venta),
+      exclusividad: b.exclusividad === 'Sí' ? 'Sí' : 'No', arrendatario_id: '', canon: 0, dia_pago: 0,
+    };
+  }
+  return { ...b, ...base, tipo_contrato: 'Arrendamiento' };
+}
 router.post('/contratos', h(async (req, res) => {
-  await repo.crear('contratos', req.body);
+  await repo.crear('contratos', normalizarContrato(req.body));
   res.redirect('/contratos');
 }));
 router.get('/contratos/:id/editar', h(async (req, res) => {
@@ -108,7 +168,7 @@ router.get('/contratos/:id/editar', h(async (req, res) => {
   res.render('contratos/form', { item, action: `/contratos/${req.params.id}?_method=PUT`, inmuebles, arrendatarios, propietarios });
 }));
 router.put('/contratos/:id', h(async (req, res) => {
-  await repo.contratos.update(req.params.id, req.body);
+  await repo.contratos.update(req.params.id, normalizarContrato(req.body));
   res.redirect('/contratos');
 }));
 router.delete('/contratos/:id', h(async (req, res) => {
@@ -116,12 +176,35 @@ router.delete('/contratos/:id', h(async (req, res) => {
   res.redirect('/contratos');
 }));
 
+// ---------- PDF de contratos (arrendamiento y administración/mandato) ----------
+router.get('/contratos/:id/pdf', h(async (req, res) => {
+  const c = await repo.contratos.find(req.params.id);
+  if (!c) return res.status(404).send('Contrato no encontrado');
+  const L = require('../services/letras');
+  const E = require('../config/empresa');
+  const tipo = c.tipo_contrato || 'Arrendamiento';
+  if (tipo === 'Mandato') {
+    const [prop, todosInm, servs] = await Promise.all([repo.propietarios.find(c.propietario_id), repo.inmuebles.all(), repo.servicios.all()]);
+    const inms = (c.inmuebles_ids || []).map(id => todosInm.find(i => i.id === id)).filter(Boolean);
+    const servicios = servs.filter(s => (c.inmuebles_ids || []).includes(s.inmueble_id));
+    return res.render('contratos/pdf/mandato', { c, prop: prop || {}, inms, servicios, L, E });
+  }
+  if (tipo === 'Arrendamiento') {
+    const [arr, inm] = await Promise.all([repo.arrendatarios.find(c.arrendatario_id), repo.inmuebles.find(c.inmueble_id)]);
+    const a = arr || {};
+    const cods = (a.codeudores && a.codeudores.length) ? a.codeudores
+      : (a.codeudor_nombre ? [{ nombre: a.codeudor_nombre, documento: a.codeudor_documento, expedicion: '', telefono: a.codeudor_telefono, correo: a.codeudor_correo }] : []);
+    return res.render('contratos/pdf/arrendamiento', { c, arr: a, inm: inm || {}, cods, L, E });
+  }
+  res.status(404).send('Aún no hay formato de PDF para este tipo de contrato.');
+}));
+
 // ---------- Pagos (cánones y mora) ----------
 router.get('/pagos', h(async (req, res) => {
   res.render('pagos/list', { items: await repo.pagosDetallados() });
 }));
 router.get('/pagos/nuevo', h(async (req, res) => {
-  res.render('pagos/form', { item: {}, action: '/pagos', contratos: await repo.contratosDetallados() });
+  res.render('pagos/form', { item: {}, action: '/pagos', contratos: await repo.contratosArrendamiento() });
 }));
 router.post('/pagos', h(async (req, res) => {
   // Registrar un pago aplica automáticamente la regla de negocio de mora (repo.registrarPago).
@@ -129,7 +212,7 @@ router.post('/pagos', h(async (req, res) => {
   res.redirect('/pagos');
 }));
 router.get('/pagos/:id/editar', h(async (req, res) => {
-  res.render('pagos/form', { item: await repo.pagos.find(req.params.id), action: `/pagos/${req.params.id}?_method=PUT`, contratos: await repo.contratosDetallados() });
+  res.render('pagos/form', { item: await repo.pagos.find(req.params.id), action: `/pagos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento() });
 }));
 router.put('/pagos/:id', h(async (req, res) => {
   await repo.pagos.update(req.params.id, req.body);
@@ -145,18 +228,36 @@ router.get('/incrementos', h(async (req, res) => {
   res.render('incrementos/list', { items: await repo.incrementosDetallados() });
 }));
 router.get('/incrementos/nuevo', h(async (req, res) => {
-  res.render('incrementos/form', { item: {}, action: '/incrementos', contratos: await repo.contratosDetallados() });
+  res.render('incrementos/form', { item: {}, action: '/incrementos', contratos: await repo.contratosArrendamiento() });
 }));
 router.post('/incrementos', h(async (req, res) => {
   await repo.crear('incrementos', req.body);
   res.redirect('/incrementos');
 }));
 router.get('/incrementos/:id/editar', h(async (req, res) => {
-  res.render('incrementos/form', { item: await repo.incrementos.find(req.params.id), action: `/incrementos/${req.params.id}?_method=PUT`, contratos: await repo.contratosDetallados() });
+  res.render('incrementos/form', { item: await repo.incrementos.find(req.params.id), action: `/incrementos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento() });
 }));
 router.put('/incrementos/:id', h(async (req, res) => {
   await repo.incrementos.update(req.params.id, req.body);
   res.redirect('/incrementos');
+}));
+// Carta de comunicación del incremento al arrendatario (imprimible).
+router.get('/incrementos/:id/carta', h(async (req, res) => {
+  const inc = await repo.incrementos.find(req.params.id);
+  if (!inc) return res.status(404).send('Incremento no encontrado');
+  const contrato = await repo.contratos.find(inc.contrato_id);
+  const [arr, inm] = await Promise.all([
+    contrato ? repo.arrendatarios.find(contrato.arrendatario_id) : null,
+    contrato ? repo.inmuebles.find(contrato.inmueble_id) : null,
+  ]);
+  const DIA = 1000 * 60 * 60 * 24;
+  const diasAnticipacion = Math.round((new Date(inc.fecha).getTime() - Date.now()) / DIA);
+  res.render('incrementos/carta', {
+    inc, contrato, arr: arr || {}, inm: inm || {},
+    hoy: new Date().toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }),
+    fechaEfectiva: new Date(inc.fecha + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' }),
+    diasAnticipacion,
+  });
 }));
 // Aplica el incremento: recalcula el canon del contrato (regla de negocio, repo.aplicarIncremento).
 router.post('/incrementos/:id/aplicar', h(async (req, res) => {
@@ -166,6 +267,96 @@ router.post('/incrementos/:id/aplicar', h(async (req, res) => {
 router.delete('/incrementos/:id', h(async (req, res) => {
   await repo.incrementos.remove(req.params.id);
   res.redirect('/incrementos');
+}));
+
+// ---------- Mantenimientos ----------
+const TIPOS_ARREGLO = ['Eléctrico', 'Plomería', 'Pintura', 'Humedades', 'Cerrajería', 'Carpintería', 'Otro'];
+router.get('/mantenimientos', h(async (req, res) => {
+  res.render('mantenimientos/list', { items: await repo.mantenimientosDetallados() });
+}));
+router.get('/mantenimientos/nuevo', h(async (req, res) => {
+  res.render('mantenimientos/form', { item: {}, action: '/mantenimientos', inmuebles: await repo.inmuebles.all(), tipos: TIPOS_ARREGLO });
+}));
+router.post('/mantenimientos', h(async (req, res) => {
+  await repo.crear('mantenimientos', { ...req.body, valor: Number(req.body.valor) || 0 });
+  res.redirect('/mantenimientos');
+}));
+router.get('/mantenimientos/:id/editar', h(async (req, res) => {
+  res.render('mantenimientos/form', { item: await repo.mantenimientos.find(req.params.id), action: `/mantenimientos/${req.params.id}?_method=PUT`, inmuebles: await repo.inmuebles.all(), tipos: TIPOS_ARREGLO });
+}));
+router.put('/mantenimientos/:id', h(async (req, res) => {
+  await repo.mantenimientos.update(req.params.id, { ...req.body, valor: Number(req.body.valor) || 0 });
+  res.redirect('/mantenimientos');
+}));
+router.delete('/mantenimientos/:id', h(async (req, res) => {
+  await repo.mantenimientos.remove(req.params.id);
+  res.redirect('/mantenimientos');
+}));
+
+// ---------- Servicios públicos (bloqueo de financiación por inmueble) ----------
+router.get('/servicios', h(async (req, res) => {
+  res.render('servicios/list', { filas: await repo.serviciosPorInmueble() });
+}));
+router.get('/servicios/nuevo', h(async (req, res) => {
+  const inmueblesAll = await repo.inmuebles.all();
+  const existentes = await repo.servicios.all();
+  const conRegistro = new Set(existentes.map(s => s.inmueble_id));
+  res.render('servicios/form', {
+    item: { inmueble_id: req.query.inmueble_id || '' }, action: '/servicios',
+    inmuebles: inmueblesAll.filter(i => !conRegistro.has(i.id)),
+  });
+}));
+router.post('/servicios', h(async (req, res) => {
+  const existente = (await repo.servicios.all()).find(s => s.inmueble_id === req.body.inmueble_id);
+  if (existente) await repo.servicios.update(existente.id, req.body);
+  else await repo.crear('servicios', req.body);
+  res.redirect('/servicios');
+}));
+router.get('/servicios/:id/editar', h(async (req, res) => {
+  const item = await repo.servicios.find(req.params.id);
+  res.render('servicios/form', { item, action: `/servicios/${req.params.id}?_method=PUT`, inmuebles: [await repo.inmuebles.find(item.inmueble_id)].filter(Boolean) });
+}));
+router.put('/servicios/:id', h(async (req, res) => {
+  await repo.servicios.update(req.params.id, req.body);
+  res.redirect('/servicios');
+}));
+router.delete('/servicios/:id', h(async (req, res) => {
+  await repo.servicios.remove(req.params.id);
+  res.redirect('/servicios');
+}));
+
+// ---------- Impuestos prediales ----------
+function normalizarPredial(b) {
+  const total = Number(b.valor_total) || 0;
+  const pagado = Number(b.valor_pagado) || 0;
+  const pendiente = Math.max(0, total - pagado);
+  const paraVenta = b.para_venta === 'Sí';
+  return {
+    ...b, valor_total: total, valor_pagado: pagado, valor_pendiente: pendiente,
+    estado: pendiente === 0 ? 'Pagado' : 'Pendiente',
+    para_venta: paraVenta ? 'Sí' : 'No', valor_venta: paraVenta ? (Number(b.valor_venta) || 0) : 0,
+  };
+}
+router.get('/prediales', h(async (req, res) => {
+  res.render('prediales/list', { items: await repo.predialesDetallados() });
+}));
+router.get('/prediales/nuevo', h(async (req, res) => {
+  res.render('prediales/form', { item: {}, action: '/prediales', inmuebles: await repo.inmuebles.all() });
+}));
+router.post('/prediales', h(async (req, res) => {
+  await repo.crear('prediales', normalizarPredial(req.body));
+  res.redirect('/prediales');
+}));
+router.get('/prediales/:id/editar', h(async (req, res) => {
+  res.render('prediales/form', { item: await repo.prediales.find(req.params.id), action: `/prediales/${req.params.id}?_method=PUT`, inmuebles: await repo.inmuebles.all() });
+}));
+router.put('/prediales/:id', h(async (req, res) => {
+  await repo.prediales.update(req.params.id, normalizarPredial(req.body));
+  res.redirect('/prediales');
+}));
+router.delete('/prediales/:id', h(async (req, res) => {
+  await repo.prediales.remove(req.params.id);
+  res.redirect('/prediales');
 }));
 
 module.exports = router;

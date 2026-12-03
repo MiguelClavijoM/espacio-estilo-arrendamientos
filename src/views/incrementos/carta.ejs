@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Carta de incremento — <%= arr.nombre || '' %></title>
+  <style>
+    body{font-family:Georgia,'Times New Roman',serif;max-width:700px;margin:30px auto;padding:0 24px;line-height:1.6;color:#111;}
+    .aviso{background:#fff3cd;border:1px solid #e0c36a;padding:8px 12px;font-family:Arial,sans-serif;font-size:13px;margin-bottom:16px;}
+    .aviso.ok{background:#e6f4ea;border-color:#8bc79a;}
+    .acciones{font-family:Arial,sans-serif;margin-bottom:20px;}
+    button{padding:6px 14px;cursor:pointer;}
+    table{border-collapse:collapse;margin:12px 0;}
+    td{border:1px solid #999;padding:4px 10px;}
+    .membrete{text-align:center;border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:20px;font-size:14px;}
+    .firma{margin-top:60px;}
+    @media print{.no-print{display:none;}}
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <% if (diasAnticipacion < 30) { %>
+    <div class="aviso">Atención: faltan <%= Math.max(diasAnticipacion, 0) %> días para la fecha del incremento. La carta debe enviarse con un mes de anticipación como mínimo.</div>
+    <% } else { %>
+    <div class="aviso ok">La carta cumple el preaviso mínimo de un mes (<%= diasAnticipacion %> días de anticipación).</div>
+    <% } %>
+    <div class="acciones"><button onclick="window.print()">Imprimir / guardar como PDF</button></div>
+  </div>
+
+  <div class="membrete">
+    <strong><%= empresa.nombre %></strong><br>
+    <% if (empresa.nit) { %>NIT <%= empresa.nit %><br><% } %>
+    <%= empresa.direccion %> — <%= empresa.ciudad %><br>
+    Tel. <%= empresa.telefono %><% if (empresa.correo) { %> — <%= empresa.correo %><% } %>
+  </div>
+  <p>Armenia, Quindío, <%= hoy %></p>
+  <p>Señor(a)<br><strong><%= arr.nombre || '—' %></strong><br>Documento: <%= arr.documento || '—' %><br>Inmueble: <%= inm.direccion || '—' %></p>
+
+  <p><strong>Asunto: Comunicación de incremento del canon de arrendamiento — Contrato <%= (contrato && contrato.numero) || '' %></strong></p>
+
+  <p>Cordial saludo.</p>
+  <p>Por medio de la presente, <%= empresa.nombre %> le comunica que, conforme a lo pactado en el contrato de arrendamiento del inmueble ubicado en <%= inm.direccion || '—' %>, el canon mensual será reajustado a partir del <strong><%= fechaEfectiva %></strong>, aplicando un incremento del <strong><%= inc.porcentaje %>%</strong> (<%= inc.tipo %>).</p>
+
+  <table>
+    <tr><td>Canon actual</td><td>$<%= inc.canon_anterior.toLocaleString('es-CO') %></td></tr>
+    <tr><td>Incremento</td><td><%= inc.porcentaje %>%</td></tr>
+    <tr><td>Nuevo canon mensual</td><td><strong>$<%= inc.canon_nuevo.toLocaleString('es-CO') %></strong></td></tr>
+    <tr><td>Vigente desde</td><td><%= fechaEfectiva %></td></tr>
+  </table>
+
+  <p>Agradecemos su atención y quedamos atentos a cualquier inquietud.</p>
+
+  <p class="firma">Atentamente,<br><br>______________________________<br><% if (empresa.representante) { %><strong><%= empresa.representante %></strong><br><% } %><%= empresa.nombre %><br><%= empresa.ciudad %></p>
+</body>
+</html>

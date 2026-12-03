@@ -13,10 +13,10 @@
   <p class="empty">No hay contratos próximos a vencer.</p>
 <% } else { %>
 <table>
-  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha fin</th><th>Días restantes</th></tr>
+  <tr><th>Contrato</th><th>Tipo</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha fin</th><th>Días restantes</th></tr>
   <% vencimientos.forEach(v => { %>
   <tr>
-    <td><%= v.numero || '—' %></td><td><%= v.inmueble %></td><td><%= v.arrendatario %></td><td><%= v.fecha_fin %></td>
+    <td><%= v.numero || '—' %></td><td><%= v.tipo_contrato %></td><td><%= v.inmueble %></td><td><%= v.arrendatario %></td><td><%= v.fecha_fin %></td>
     <td><span class="badge <%= v.dias_restantes <= 30 ? 'badge-danger' : 'badge-warn' %>"><%= v.dias_restantes %> días</span></td>
   </tr>
   <% }) %>
@@ -28,28 +28,36 @@
   <p class="empty">No hay pagos en mora registrados.</p>
 <% } else { %>
 <table>
-  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Valor</th><th>Días de mora</th></tr>
+  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Canon adeudado</th><th>Días de mora</th><th>Interés de mora (<%= tasaMora %>% mensual)</th><th>Total a pagar</th></tr>
   <% moras.forEach(m => { %>
   <tr>
     <td><%= m.contrato_numero %></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
     <td>$<%= m.valor.toLocaleString('es-CO') %></td>
     <td><span class="badge badge-danger"><%= m.dias_mora %> días</span></td>
+    <td>$<%= m.interes_mora.toLocaleString('es-CO') %></td>
+    <td><strong>$<%= m.total_mora.toLocaleString('es-CO') %></strong></td>
   </tr>
   <% }) %>
 </table>
 <% } %>
 
 <h2 class="section-title">Incrementos contractuales pendientes</h2>
+<p class="note">La carta al arrendatario debe enviarse con un mes de anticipación como mínimo a la fecha del incremento.</p>
 <% if (incrementosPendientes.length === 0) { %>
   <p class="empty">No hay incrementos pendientes.</p>
 <% } else { %>
 <table>
-  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha</th><th>Tipo</th><th>%</th><th>Canon actual → nuevo</th></tr>
+  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Fecha</th><th>Tipo</th><th>%</th><th>Canon actual → nuevo</th><th>Carta al arrendatario</th></tr>
   <% incrementosPendientes.forEach(i => { %>
   <tr>
     <td><%= i.contrato_numero %></td><td><%= i.inmueble %></td><td><%= i.arrendatario %></td><td><%= i.fecha %></td>
     <td><%= i.tipo %></td><td><%= i.porcentaje %>%</td>
     <td>$<%= i.canon_anterior.toLocaleString('es-CO') %> → $<%= i.canon_nuevo.toLocaleString('es-CO') %></td>
+    <td>
+      <a class="btn btn-small" href="/incrementos/<%= i.id %>/carta" target="_blank">Generar carta</a><br>
+      <small>Enviar antes del <%= i.fecha_limite_carta %></small><br>
+      <span class="badge <%= i.dias_para_enviar < 0 ? 'badge-danger' : (i.dias_para_enviar <= 15 ? 'badge-warn' : 'badge-ok') %>"><%= i.dias_para_enviar < 0 ? 'Fuera de plazo' : (i.dias_para_enviar + ' días') %></span>
+    </td>
   </tr>
   <% }) %>
 </table>

@@ -3,9 +3,11 @@
 <form method="POST" action="<%= action %>" class="form-grid">
   <div><label>Nombre</label><input name="nombre" value="<%= item.nombre || '' %>" required></div>
   <div><label>Documento</label><input name="documento" value="<%= item.documento || '' %>" required></div>
+  <div><label>Ciudad de expedición del documento</label><input name="expedicion" value="<%= item.expedicion || '' %>" placeholder="Ej.: Armenia, Quindío"></div>
   <div><label>Teléfono</label><input name="telefono" value="<%= item.telefono || '' %>"></div>
   <div><label>Correo</label><input name="correo" type="email" value="<%= item.correo || '' %>"></div>
   <div><label>Dirección</label><input name="direccion" value="<%= item.direccion || '' %>"></div>
+  <div style="grid-column:1/-1"><label>N.° de matrícula inmobiliaria</label><input name="matricula" value="<%= item.matricula || '' %>" placeholder="Si tiene varios inmuebles, sepárelas con coma. Ej.: 280-12345, 280-67890"></div>
   <div style="grid-column:1/-1;margin-top:8px;">
     <button class="btn" type="submit">Guardar</button>
     <a href="/propietarios" style="margin-left:8px;">Cancelar</a>

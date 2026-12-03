@@ -17,6 +17,9 @@ const collections = {
   contratos: new Map(),
   pagos: new Map(),
   incrementos: new Map(),
+  mantenimientos: new Map(),
+  servicios: new Map(),
+  prediales: new Map(),
 };
 
 function seedIfEmpty() {
@@ -100,5 +103,8 @@ module.exports = {
     contratos: makeRepo('contratos'),
     pagos: makeRepo('pagos'),
     incrementos: makeRepo('incrementos'),
+    mantenimientos: makeRepo('mantenimientos'),
+    servicios: makeRepo('servicios'),
+    prediales: makeRepo('prediales'),
   },
 };

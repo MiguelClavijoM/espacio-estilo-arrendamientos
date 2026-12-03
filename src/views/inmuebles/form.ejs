@@ -1,6 +1,6 @@
 <%- include('../partials/header') %>
 <h1><%= item.id ? 'Editar inmueble' : 'Nuevo inmueble' %></h1>
-<form method="POST" action="<%= action %>" class="form-grid">
+<form method="POST" action="<%= action %>" class="form-grid" enctype="multipart/form-data">
   <div><label>Propietario</label>
     <select name="propietario_id" required>
       <option value="">Seleccione...</option>
@@ -25,10 +25,84 @@
       <% }) %>
     </select>
   </div>
-  <div><label>Valor de referencia</label><input name="valor_referencia" type="number" step="0.01" value="<%= item.valor_referencia || '' %>"></div>
+  <div><label>Valor de referencia</label><input name="valor_referencia" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor_referencia || '' %>"></div>
+  <div><label>N.° de matrícula inmobiliaria</label><input name="matricula" value="<%= item.matricula || '' %>"></div>
+  <div><label>Clase de inmueble</label><input name="clase" value="<%= item.clase || '' %>" placeholder="Ej.: Apartamento y parqueadero"></div>
+  <div style="grid-column:1/-1"><label>Descripción (para el contrato)</label><textarea name="descripcion" rows="3" placeholder="Ej.: dos (2) habitaciones, un (1) baño, una (1) cocina, una (1) sala comedor, una (1) zona de ropas/lavado, un (1) calentador"><%= item.descripcion || '' %></textarea></div>
+  <div style="grid-column:1/-1"><label>Observaciones</label><textarea name="observaciones" rows="4"><%= item.observaciones || '' %></textarea></div>
+  <div style="grid-column:1/-1"><label>Fotos del inmueble</label>
+    <div class="fotos-grid">
+      <% (item.fotos || []).forEach(f => { %>
+      <figure class="foto-tile">
+        <a href="/uploads/inmuebles/<%= f %>" target="_blank"><img src="/uploads/inmuebles/<%= f %>" alt="Foto del inmueble"></a>
+        <button type="submit" class="foto-x" title="Eliminar foto" formaction="/inmuebles/<%= item.id %>/fotos/<%= f %>/eliminar" formnovalidate formenctype="application/x-www-form-urlencoded" onclick="return confirm('¿Eliminar foto?');">&times;</button>
+      </figure>
+      <% }) %>
+      <span id="fotos-nuevas" style="display:contents"></span>
+      <button type="button" class="foto-add" id="foto-add">+ Agregar fotos</button>
+    </div>
+    <input type="file" name="fotos" id="fotos-input" accept="image/*" multiple hidden>
+    <small class="note">Puede agregar las fotos una a una o seleccionar varias a la vez. Máximo 2 MB por foto (si pesa más, se reduce automáticamente).</small>
+  </div>
   <div style="grid-column:1/-1;margin-top:8px;">
     <button class="btn" type="submit">Guardar</button>
     <a href="/inmuebles" style="margin-left:8px;">Cancelar</a>
   </div>
 </form>
+<script>
+  // Acumula las fotos elegidas (una a una o varias) y muestra su vista previa.
+  const input = document.getElementById('fotos-input');
+  const nuevas = document.getElementById('fotos-nuevas');
+  let archivos = [];
+  function sincronizar() {
+    const dt = new DataTransfer();
+    archivos.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    nuevas.innerHTML = '';
+    archivos.forEach((f, i) => {
+      const fig = document.createElement('figure');
+      fig.className = 'foto-tile';
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(f);
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'foto-x'; x.title = 'Quitar'; x.innerHTML = '&times;';
+      x.addEventListener('click', () => { archivos.splice(i, 1); sincronizar(); });
+      fig.appendChild(img); fig.appendChild(x); nuevas.appendChild(fig);
+    });
+  }
+  document.getElementById('foto-add').addEventListener('click', () => { input.value = ''; input.click(); });
+  const MAX_BYTES = 2 * 1024 * 1024; // máximo 2 MB por foto
+  // Reduce la foto (máx. 1600 px, JPEG) hasta que pese menos de 2 MB.
+  function comprimir(file) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * escala); c.height = Math.round(img.height * escala);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        let q = 0.85;
+        (function intentar() {
+          c.toBlob(b => {
+            if (b && b.size <= MAX_BYTES) resolve(new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg', lastModified: file.lastModified }));
+            else if (q > 0.35) { q -= 0.1; intentar(); }
+            else resolve(null);
+          }, 'image/jpeg', q);
+        })();
+      };
+      img.onerror = () => resolve(null);
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  input.addEventListener('change', async () => {
+    const rechazadas = [];
+    for (const f of Array.from(input.files)) {
+      if (archivos.some(a => a.name.replace(/\.\w+$/, '') === f.name.replace(/\.\w+$/, '') && a.lastModified === f.lastModified)) continue;
+      const listo = f.size <= MAX_BYTES && f.type === 'image/jpeg' ? f : await comprimir(f);
+      if (listo) archivos.push(listo); else rechazadas.push(f.name);
+    }
+    sincronizar();
+    if (rechazadas.length) alert('No se pudieron agregar (superan 2 MB o no son imágenes válidas): ' + rechazadas.join(', '));
+  });
+</script>
 <%- include('../partials/footer') %>

@@ -1,11 +1,12 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Arrendatarios</h1><a class="btn" href="/arrendatarios/nuevo">+ Nuevo arrendatario</a></div>
 <table>
-  <tr><th>N.° arrendatario</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Acciones</th></tr>
+  <tr><th>N.° arrendatario</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Codeudor</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>
   <tr>
     <td><%= it.numero || '—' %></td><td><%= it.nombre %></td><td><%= it.documento %></td>
     <td><%= it.telefono || '' %></td><td><%= it.correo || '' %></td>
+    <td><% const cods = (it.codeudores && it.codeudores.length) ? it.codeudores : (it.codeudor_nombre ? [{ nombre: it.codeudor_nombre, documento: it.codeudor_documento }] : []); %><%= cods.length ? cods.map(c => c.nombre + (c.documento ? ' (' + c.documento + ')' : '')).join(', ') : '—' %></td>
     <td class="actions">
       <a class="btn btn-small" href="/arrendatarios/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/arrendatarios/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar arrendatario?');">
@@ -14,6 +15,6 @@
     </td>
   </tr>
   <% }) %>
-  <% if (items.length === 0) { %><tr><td colspan="6" class="empty">No hay arrendatarios registrados.</td></tr><% } %>
+  <% if (items.length === 0) { %><tr><td colspan="7" class="empty">No hay arrendatarios registrados.</td></tr><% } %>
 </table>
 <%- include('../partials/footer') %>

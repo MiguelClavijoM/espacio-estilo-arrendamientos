@@ -8,3 +8,6 @@ npm-debug.log
 serviceAccountKey*
 *firebase-adminsdk*.json
 *.json.json
+# Fotos subidas desde la aplicacion
+src/public/uploads/
+src/config/empresa.privada.json

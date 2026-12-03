@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<h1>Servicios públicos del inmueble</h1>
+<form method="POST" action="<%= action %>" class="form-grid">
+  <div style="grid-column:1/-1"><label>Inmueble</label>
+    <select name="inmueble_id" required>
+      <option value="">Seleccione...</option>
+      <% inmuebles.forEach(i => { %><option value="<%= i.id %>" <%= item.inmueble_id == i.id ? 'selected' : '' %>><%= i.numero || i.id %> — <%= i.direccion %></option><% }) %>
+    </select>
+  </div>
+  <% [['agua','Agua'],['energia','Energía'],['gas','Gas']].forEach(([k, n]) => { %>
+  <div><label><%= n %> — N.° de contrato</label><input name="<%= k %>_contrato" value="<%= item[k + '_contrato'] || '' %>"></div>
+  <div><label><%= n %> — Bloqueo de financiación</label>
+    <select name="<%= k %>_bloqueo">
+      <% ['No','Sí'].forEach(t => { %><option <%= (item[k + '_bloqueo'] || 'No') === t ? 'selected' : '' %>><%= t %></option><% }) %>
+    </select>
+  </div>
+  <% }) %>
+  <div style="grid-column:1/-1;margin-top:8px;">
+    <button class="btn" type="submit">Guardar</button>
+    <a href="/servicios" style="margin-left:8px;">Cancelar</a>
+  </div>
+</form>
+<%- include('../partials/footer') %>

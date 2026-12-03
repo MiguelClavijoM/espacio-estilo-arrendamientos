@@ -108,6 +108,9 @@ module.exports = {
       contratos: makeRepo('contratos'),
       pagos: makeRepo('pagos'),
       incrementos: makeRepo('incrementos'),
+      mantenimientos: makeRepo('mantenimientos'),
+      servicios: makeRepo('servicios'),
+      prediales: makeRepo('prediales'),
     };
   },
 };

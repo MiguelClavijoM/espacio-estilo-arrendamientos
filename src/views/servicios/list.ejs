@@ -1,0 +1,30 @@
+<%- include('../partials/header') %>
+<div class="toolbar"><h1>Servicios públicos</h1></div>
+<p class="note">Registre por cada inmueble si ya se realizó el bloqueo de financiación de cada servicio.</p>
+<table class="sp-grid">
+  <tr>
+    <th rowspan="2">Inmueble</th>
+    <th colspan="2">Agua</th><th colspan="2">Energía</th><th colspan="2">Gas</th><th rowspan="2">Acciones</th>
+  </tr>
+  <tr><th>N.° contrato</th><th>Bloqueo</th><th>N.° contrato</th><th>Bloqueo</th><th>N.° contrato</th><th>Bloqueo</th></tr>
+  <% filas.forEach(f => { const r = f.registro; %>
+  <tr>
+    <td><%= f.inmueble.numero || '' %> — <%= f.inmueble.direccion %></td>
+    <% ['agua','energia','gas'].forEach(s => { %>
+      <% if (r) { %>
+      <td><%= r[s + '_contrato'] || '—' %></td>
+      <td><span class="badge <%= r[s + '_bloqueo'] === 'Sí' ? 'badge-ok' : 'badge-warn' %>"><%= r[s + '_bloqueo'] || 'No' %></span></td>
+      <% } else { %><td colspan="2" class="empty">Sin registrar</td><% } %>
+    <% }) %>
+    <td class="actions">
+      <% if (r) { %>
+      <a class="btn btn-small" href="/servicios/<%= r.id %>/editar">Editar</a>
+      <% } else { %>
+      <a class="btn btn-small btn-ok" href="/servicios/nuevo?inmueble_id=<%= f.inmueble.id %>">Registrar</a>
+      <% } %>
+    </td>
+  </tr>
+  <% }) %>
+  <% if (filas.length === 0) { %><tr><td colspan="8" class="empty">No hay inmuebles registrados.</td></tr><% } %>
+</table>
+<%- include('../partials/footer') %>

@@ -1,4 +1,30 @@
   </main>
-  <footer class="footer">Prototipo funcional — Proyecto de Grado UNAD — ESPACIO &amp; ESTILO INMOBILIARIA (TRL 5)</footer>
+  <footer class="footer"><%= empresa.nombre %> — <%= empresa.direccion %>, <%= empresa.ciudad %> — Tel. <%= empresa.telefono %><br>Prototipo funcional — Proyecto de Grado UNAD (TRL 5)</footer>
+<script>
+// Campos de dinero (COP): puntos de miles automáticos al escribir.
+(function () {
+  function formatear(v) {
+    const d = String(v).replace(/\D/g, '');
+    return d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+  }
+  document.querySelectorAll('input.money').forEach(function (el) {
+    if (/^\d+(\.\d+)?$/.test(el.value)) el.value = String(Math.round(Number(el.value)));
+    el.value = formatear(el.value);
+    el.addEventListener('input', function () {
+      const antes = el.value.slice(0, el.selectionStart).replace(/\D/g, '').length;
+      el.value = formatear(el.value);
+      let pos = 0, cuenta = 0;
+      while (pos < el.value.length && cuenta < antes) { if (/\d/.test(el.value[pos])) cuenta++; pos++; }
+      el.setSelectionRange(pos, pos);
+    });
+  });
+  // Al enviar, se quitan los puntos para guardar el número limpio.
+  document.querySelectorAll('form').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      form.querySelectorAll('input.money').forEach(function (el) { el.value = el.value.replace(/\D/g, ''); });
+    });
+  });
+})();
+</script>
 </body>
 </html>
