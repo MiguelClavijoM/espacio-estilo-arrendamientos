@@ -36,7 +36,8 @@
     const todas = Array.from(tabla.rows);
     const cab = todas.find(function (tr) { return tr.querySelector('th'); });
     const ths = cab ? Array.from(cab.cells) : [];
-    const filas = todas.filter(function (tr) { return tr !== cab && tr.querySelector('td'); });
+    const filas = todas.filter(function (tr) { return tr !== cab && tr.querySelector('td') && !tr.classList.contains('detalle-fila'); });
+    filas.forEach(function (tr) { const n = tr.nextElementSibling; tr._det = (n && n.classList.contains('detalle-fila')) ? n : null; });
     if (!ths.length || !filas.length) return;
     const caja = document.createElement('div');
     caja.className = 'buscador';
@@ -62,15 +63,18 @@
     vacio.innerHTML = '<td colspan="' + ths.length + '">Sin resultados para la búsqueda.</td>';
     filas[filas.length - 1].parentNode.appendChild(vacio);
     const textos = filas.map(function (tr) { return Array.from(tr.cells).map(function (c) { return c.textContent; }); });
+    const extra = filas.map(function (tr) { return tr._det ? tr._det.textContent : ''; }); // datos del desplegable (+) también se buscan
     function filtrar() {
       const q = norm(inp.value), qp = plano(inp.value), col = parseInt(sel.value, 10);
       const palabras = q.split(' ').filter(Boolean);
       let n = 0;
       filas.forEach(function (tr, i) {
         const celdas = col >= 0 ? [textos[i][col] || ''] : textos[i];
-        const todo = norm(celdas.join(' | ')), todoP = plano(celdas.join(''));
+        const celdasB = col >= 0 ? celdas : celdas.concat(extra[i]);
+        const todo = norm(celdasB.join(' | ')), todoP = plano(celdasB.join(''));
         const ok = !palabras.length || palabras.every(function (w) { return todo.indexOf(w) >= 0; }) || (qp && todoP.indexOf(qp) >= 0);
         tr.style.display = ok ? '' : 'none';
+        if (tr._det) tr._det.classList.toggle('filtrado', !ok);
         if (ok) n++;
       });
       vacio.style.display = n ? 'none' : '';
@@ -94,7 +98,7 @@
           return asc ? c : -c;
         }).map(function (o) { return o.tr; });
       const padre = vacio.parentNode;
-      lista.forEach(function (tr) { padre.insertBefore(tr, vacio); });
+      lista.forEach(function (tr) { padre.insertBefore(tr, vacio); if (tr._det) padre.insertBefore(tr._det, vacio); });
       dir.textContent = asc ? '↑ A-Z' : '↓ Z-A';
       ths.forEach(function (th, i) {
         const f = th.querySelector('.flecha'); if (!f) return;
@@ -141,7 +145,7 @@
     if (!cab) return;
     const titulos = Array.from(cab.cells).map(function (c) { const k = c.cloneNode(true); k.querySelectorAll('.flecha').forEach(function (f) { f.remove(); }); return k.textContent.trim(); });
     Array.from(t.rows).forEach(function (tr) {
-      if (tr === cab) return;
+      if (tr === cab || tr.classList.contains('detalle-fila')) return;
       Array.from(tr.cells).forEach(function (td, i) {
         if (titulos[i]) td.setAttribute('data-label', titulos[i]);
         if (td.classList.contains('actions')) return;
@@ -151,6 +155,21 @@
       });
     });
     t.classList.add('tabla-movil');
+  });
+})();
+</script>
+<script>
+// Botón + : despliega/oculta la información completa de la fila.
+(function () {
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('.btn-mas'); if (!b) return;
+    const tr = b.closest('tr'), det = tr && tr.nextElementSibling;
+    if (!det || !det.classList.contains('detalle-fila')) return;
+    const abre = !det.classList.contains('abierto');
+    det.classList.toggle('abierto', abre);
+    tr.classList.toggle('con-detalle', abre);
+    b.textContent = abre ? '\u2212' : '+';
+    b.setAttribute('aria-expanded', abre);
   });
 })();
 </script>

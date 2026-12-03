@@ -1,0 +1,4 @@
+<% const _v = x => (x === undefined || x === null || String(x).trim() === '') ? '—' : String(x); %>
+<tr class="detalle-fila"><td colspan="<%= cols %>"><dl class="detalle">
+<% pares.forEach(p => { %><div class="d-item<%= p[2] ? ' d-ancho' : '' %>"><dt><%= p[0] %></dt><dd><%= _v(p[1]) %></dd></div>
+<% }) %></dl></td></tr>

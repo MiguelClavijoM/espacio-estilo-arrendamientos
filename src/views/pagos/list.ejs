@@ -1,9 +1,10 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Cánones y Mora</h1><a class="btn" href="/pagos/nuevo">+ Registrar pago</a></div>
 <table>
-  <tr><th>N.° pago</th><th>Contrato</th><th>Inmueble</th><th>Movimiento</th><th>Pago a nombre de</th><th>Periodo</th><th>Valor</th><th>Estado</th><th>Días mora</th><th>Acciones</th></tr>
+  <tr><th class="col-mas"></th><th>N.° pago</th><th>Contrato</th><th>Inmueble</th><th>Movimiento</th><th>Pago a nombre de</th><th>Periodo</th><th>Valor</th><th>Estado</th><th>Días mora</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>
   <tr>
+    <%- include('../partials/mas') %>
     <td><%= it.numero || '—' %></td><td><%= it.contrato_numero %></td><td><%= it.inmueble %></td><td><%= it.tipo_movimiento %></td><td><%= it.parte %>: <%= it.parte_nombre %></td>
     <td><%= it.periodo %></td><td>$<%= it.valor.toLocaleString('es-CO') %></td>
     <td><span class="badge <%= it.estado === 'Pagado' ? 'badge-ok' : (it.estado === 'En mora' ? 'badge-danger' : 'badge-warn') %>"><%= it.estado %></span></td>
@@ -15,7 +16,8 @@
       </form>
     </td>
   </tr>
+  <%- include('../partials/detalle', { cols: 11, pares: [['Contrato', it.contrato_numero], ['Inmueble', it.inmueble], ['Movimiento', it.tipo_movimiento], ['Pago a nombre de', it.parte + ': ' + it.parte_nombre], ['Periodo', it.periodo], ['Fecha de pago', it.fecha_pago], ['Valor', '$' + Number(it.valor || 0).toLocaleString('es-CO')], ['Estado', it.estado], ['Días de mora', it.dias_mora]] }) %>
   <% }) %>
-  <% if (items.length === 0) { %><tr><td colspan="10" class="empty">No hay pagos registrados.</td></tr><% } %>
+  <% if (items.length === 0) { %><tr><td colspan="11" class="empty">No hay pagos registrados.</td></tr><% } %>
 </table>
 <%- include('../partials/footer') %>
