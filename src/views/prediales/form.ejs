@@ -17,9 +17,9 @@
     </select>
   </div>
   <div id="venta_box"><label>Valor de venta del inmueble ($)</label><input name="valor_venta" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor_venta || '' %>"></div>
-  <div style="grid-column:1/-1;margin-top:8px;">
+  <div class="form-acciones">
     <button class="btn" type="submit">Guardar</button>
-    <a href="/prediales" style="margin-left:24px;">Cancelar</a>
+    <a class="btn btn-cancelar" href="/prediales">Cancelar</a>
   </div>
 </form>
 <script>

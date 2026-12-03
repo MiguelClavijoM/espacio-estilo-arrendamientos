@@ -22,9 +22,9 @@
       <option value="1" <%= Number(item.aplicado) ? 'selected' : '' %>>Aplicado</option>
     </select>
   </div>
-  <div style="grid-column:1/-1;margin-top:8px;">
+  <div class="form-acciones">
     <button class="btn" type="submit">Guardar</button>
-    <a href="/incrementos" style="margin-left:24px;">Cancelar</a>
+    <a class="btn btn-cancelar" href="/incrementos">Cancelar</a>
   </div>
 </form>
 <%- include('../partials/footer') %>

@@ -10,10 +10,12 @@
     <td><span class="badge <%= Number(it.aplicado) ? 'badge-ok' : 'badge-warn' %>"><%= Number(it.aplicado) ? 'Aplicado' : 'Pendiente' %></span></td>
     <td class="actions">
       <% if (!Number(it.aplicado)) { %>
+      <%- include('../partials/descargar', { opciones: [['Carta (PDF)', '/incrementos/' + it.id + '/carta', true], ['Carta (Word)', '/incrementos/' + it.id + '/carta?formato=word', false]] }) %>
+      <% } %>
+      <% if (!Number(it.aplicado)) { %>
       <form class="inline" method="POST" action="/incrementos/<%= it.id %>/aplicar">
         <button class="btn btn-small btn-ok" type="submit">Aplicar</button>
       </form>
-      <%- include('../partials/descargar', { opciones: [['Carta (PDF)', '/incrementos/' + it.id + '/carta', true], ['Carta (Word)', '/incrementos/' + it.id + '/carta?formato=word', false]] }) %>
       <% } %>
       <a class="btn btn-small" href="/incrementos/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/incrementos/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar incremento?');">

@@ -8,9 +8,9 @@
   <div><label>Correo</label><input name="correo" type="email" value="<%= item.correo || '' %>"></div>
   <div><label>Dirección</label><input name="direccion" value="<%= item.direccion || '' %>"></div>
   <div style="grid-column:1/-1"><label>N.° de matrícula inmobiliaria</label><input name="matricula" value="<%= item.matricula || '' %>" placeholder="Si tiene varios inmuebles, sepárelas con coma. Ej.: 280-12345, 280-67890"></div>
-  <div style="grid-column:1/-1;margin-top:8px;">
+  <div class="form-acciones">
     <button class="btn" type="submit">Guardar</button>
-    <a href="/propietarios" style="margin-left:24px;">Cancelar</a>
+    <a class="btn btn-cancelar" href="/propietarios">Cancelar</a>
   </div>
 </form>
 <%- include('../partials/footer') %>

@@ -22,9 +22,9 @@
   <div><label>Fecha de solicitud</label><input name="fecha_solicitud" type="date" value="<%= item.fecha_solicitud || '' %>" required></div>
   <div><label>Fecha de terminación del trabajo</label><input name="fecha_terminacion" type="date" value="<%= item.fecha_terminacion || '' %>"></div>
   <div style="grid-column:1/-1"><label>Descripción</label><textarea name="descripcion" rows="3"><%= item.descripcion || '' %></textarea></div>
-  <div style="grid-column:1/-1;margin-top:8px;">
+  <div class="form-acciones">
     <button class="btn" type="submit">Guardar</button>
-    <a href="/mantenimientos" style="margin-left:24px;">Cancelar</a>
+    <a class="btn btn-cancelar" href="/mantenimientos">Cancelar</a>
   </div>
 </form>
 <%- include('../partials/footer') %>
