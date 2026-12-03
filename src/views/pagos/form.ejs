@@ -15,7 +15,7 @@
     <select name="contrato_id" id="contrato" required>
       <option value="">Seleccione...</option>
       <% contratos.forEach(c => { %>
-      <option value="<%= c.id %>" data-arrendatario="<%= c.arrendatario %>" data-propietario="<%= c.propietario %>" data-inmueble="<%= c.inmueble %>" <%= item.contrato_id == c.id ? 'selected' : '' %>><%= c.numero || c.id %> — <%= c.inmueble %></option>
+      <option value="<%= c.id %>" data-arrendatario="<%= c.arrendatario %>" data-propietario="<%= c.propietario %>" data-inmueble="<%= c.inmueble %>" data-canon="<%= c.canon_vigente || 0 %>" <%= item.contrato_id == c.id ? 'selected' : '' %>><%= c.numero || c.id %> — <%= c.inmueble %></option>
       <% }) %>
     </select>
   </div>
@@ -42,6 +42,17 @@
     const nombre = selP.value === 'Propietario' ? o.dataset.propietario : o.dataset.arrendatario;
     info.innerHTML = '<strong>' + selP.value + ':</strong> ' + nombre + ' &nbsp;|&nbsp; <strong>Inmueble:</strong> ' + o.dataset.inmueble;
   }
+  // Pago nuevo: se sugiere el canon vigente del contrato (con los incrementos aplicados que ya rigen).
+  const esNuevo = <%= item.id ? 'false' : 'true' %>, inpValor = document.querySelector('[name="valor"]');
+  function sugerirValor() {
+    const o = selC.options[selC.selectedIndex];
+    if (!esNuevo || !o || !o.dataset.canon || Number(o.dataset.canon) === 0) return;
+    if (inpValor.dataset.manual === '1') return;
+    inpValor.value = String(Math.round(Number(o.dataset.canon)));
+    inpValor.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  inpValor.addEventListener('input', function (e) { if (e.isTrusted) inpValor.dataset.manual = '1'; });
+  selC.addEventListener('change', sugerirValor);
   selC.addEventListener('change', actualizar); selP.addEventListener('change', actualizar); actualizar();
 </script>
 <%- include('../partials/footer') %>

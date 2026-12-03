@@ -4,7 +4,7 @@
   <div><label>Contrato</label>
     <select name="contrato_id" required>
       <option value="">Seleccione...</option>
-      <% contratos.forEach(c => { %><option value="<%= c.id %>" <%= item.contrato_id == c.id ? 'selected' : '' %>><%= c.numero || c.id %> — <%= c.inmueble %> (<%= c.arrendatario %>)</option><% }) %>
+      <% contratos.forEach(c => { %><option value="<%= c.id %>" data-canon="<%= c.canon_vigente || 0 %>" <%= item.contrato_id == c.id ? 'selected' : '' %>><%= c.numero || c.id %> — <%= c.inmueble %> (<%= c.arrendatario %>)</option><% }) %>
     </select>
   </div>
   <div><label>Fecha</label><input name="fecha" type="date" value="<%= item.fecha || '' %>" required></div>
@@ -27,4 +27,27 @@
     <a class="btn btn-cancelar" href="/incrementos">Cancelar</a>
   </div>
 </form>
+<script>
+  // Incremento nuevo: el canon anterior se completa con el canon vigente del contrato elegido.
+  (function () {
+    const esNuevo = <%= item.id ? 'false' : 'true' %>;
+    const sel = document.querySelector('[name="contrato_id"]'), ant = document.querySelector('[name="canon_anterior"]');
+    const pct = document.querySelector('[name="porcentaje"]'), nue = document.querySelector('[name="canon_nuevo"]');
+    if (!esNuevo) return;
+    sel.addEventListener('change', function () {
+      const o = sel.options[sel.selectedIndex];
+      if (!o || !o.dataset.canon || Number(o.dataset.canon) === 0) return;
+      ant.value = String(Math.round(Number(o.dataset.canon))); ant.dispatchEvent(new Event('input', { bubbles: true }));
+      calcular();
+    });
+    function num(el) { return Number(String(el.value).replace(/\D/g, '')) || 0; }
+    function calcular() {
+      const base = num(ant), p = Number(pct.value);
+      if (!base || !p || nue.dataset.manual === '1') return;
+      nue.value = String(Math.round(base * (1 + p / 100))); nue.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    nue.addEventListener('input', function (e) { if (e.isTrusted) nue.dataset.manual = '1'; });
+    pct.addEventListener('input', calcular); ant.addEventListener('input', function (e) { if (e.isTrusted) calcular(); });
+  })();
+</script>
 <%- include('../partials/footer') %>

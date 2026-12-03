@@ -241,15 +241,10 @@ router.get('/incrementos/:id/editar', h(async (req, res) => {
   res.render('incrementos/form', { item: await repo.incrementos.find(req.params.id), action: `/incrementos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento() });
 }));
 router.put('/incrementos/:id', h(async (req, res) => {
-  const antes = await repo.incrementos.find(req.params.id);
   const d = numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']);
   d.aplicado = Number(d.aplicado) ? 1 : 0;
   await repo.incrementos.update(req.params.id, d);
-  // Al cambiar el estado desde «Editar», el canon del contrato se mantiene coherente:
-  // Aplicado → el contrato queda con el canon nuevo; Pendiente → vuelve al canon anterior.
-  const eraAplicado = antes && Number(antes.aplicado) === 1;
-  if (d.aplicado === 1 && !eraAplicado) await repo.contratos.update(d.contrato_id, { canon: d.canon_nuevo });
-  if (d.aplicado === 0 && eraAplicado) await repo.contratos.update(d.contrato_id, { canon: d.canon_anterior });
+  // El canon vigente se calcula desde los incrementos aplicados (rige desde la fecha de cada uno).
   res.redirect('/incrementos');
 }));
 // Carta de comunicación del incremento al arrendatario (imprimible).

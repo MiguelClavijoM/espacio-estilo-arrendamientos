@@ -15,15 +15,31 @@ const prediales = store.repos.prediales;
 // funciones resuelven las relaciones en memoria, sobre los documentos
 // ya traídos de cada colección.
 
+// ---- Canon vigente ----
+// El contrato conserva el canon pactado al firmar. Cada incremento «Aplicado» rige a partir de su fecha:
+// el canon vigente es el del último incremento aplicado cuya fecha ya llegó (o el del contrato si no hay).
+const hoyISO = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10); // hora de Colombia
+function canonVigente(contrato, incs, hoy = hoyISO()) {
+  const vigentes = (incs || [])
+    .filter(i => i.contrato_id === contrato.id && Number(i.aplicado) === 1 && String(i.fecha) <= hoy)
+    .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  const ult = vigentes[vigentes.length - 1];
+  return ult ? (Number(ult.canon_nuevo) || 0) : (Number(contrato.canon) || 0);
+}
+
 async function inmueblesConPropietario() {
-  const [items, props] = await Promise.all([inmuebles.all(), propietarios.all()]);
+  const [items, props, cons, incs] = await Promise.all([inmuebles.all(), propietarios.all(), contratos.all(), incrementos.all()]);
   const byId = Object.fromEntries(props.map(p => [p.id, p]));
-  return items.map(inm => ({ ...inm, propietario_nombre: byId[inm.propietario_id]?.nombre || '—' }));
+  return items.map(inm => {
+    // Canon vigente del inmueble: el de su contrato de arrendamiento vigente (si lo tiene).
+    const c = cons.find(k => (k.tipo_contrato || 'Arrendamiento') === 'Arrendamiento' && k.inmueble_id === inm.id && k.estado === 'Vigente');
+    return { ...inm, propietario_nombre: byId[inm.propietario_id]?.nombre || '—', canon_vigente: c ? canonVigente(c, incs) : 0 };
+  });
 }
 
 async function contratosDetallados() {
-  const [items, inms, arrs, props] = await Promise.all([
-    contratos.all(), inmuebles.all(), arrendatarios.all(), propietarios.all(),
+  const [items, inms, arrs, props, incs] = await Promise.all([
+    contratos.all(), inmuebles.all(), arrendatarios.all(), propietarios.all(), incrementos.all(),
   ]);
   const inmById = Object.fromEntries(inms.map(i => [i.id, i]));
   const arrById = Object.fromEntries(arrs.map(a => [a.id, a]));
@@ -37,6 +53,7 @@ async function contratosDetallados() {
     return {
       ...c,
       tipo_contrato,
+      canon_vigente: tipo_contrato === 'Arrendamiento' ? canonVigente(c, incs) : 0,
       inmueble,
       arrendatario: tipo_contrato !== 'Arrendamiento' ? '—' : (arrById[c.arrendatario_id]?.nombre || '—'),
       propietario: propById[c.propietario_id]?.nombre || '—',
@@ -85,18 +102,30 @@ async function incrementosDetallados() {
   const conById = Object.fromEntries(cons.map(c => [c.id, c]));
   const arrById = Object.fromEntries(arrs.map(a => [a.id, a]));
   const inmById = Object.fromEntries(inms.map(i => [i.id, i]));
-  return items.map(inc => {
+  const hoy = hoyISO();
+  const norm = items.map(inc => ({
+    ...inc,
+    porcentaje: Number(inc.porcentaje) || 0,
+    canon_anterior: Number(inc.canon_anterior) || 0,
+    canon_nuevo: Number(inc.canon_nuevo) || 0,
+    aplicado: Number(inc.aplicado) ? 1 : 0,
+  }));
+  return norm.map(inc => {
     const contrato = conById[inc.contrato_id];
+    // Historial: incrementos aplicados de todos los contratos de ese mismo inmueble (más reciente primero).
+    const inmuebleId = contrato ? contrato.inmueble_id : null;
+    const historial = norm
+      .filter(o => o.aplicado === 1 && conById[o.contrato_id] && (o.contrato_id === inc.contrato_id || (inmuebleId && conById[o.contrato_id].inmueble_id === inmuebleId)))
+      .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)))
+      .map(o => ({ fecha: o.fecha, tipo: o.tipo, porcentaje: o.porcentaje, canon_anterior: o.canon_anterior, canon_nuevo: o.canon_nuevo, futuro: String(o.fecha) > hoy }));
     return {
       ...inc,
-      porcentaje: Number(inc.porcentaje) || 0,
-      canon_anterior: Number(inc.canon_anterior) || 0,
-      canon_nuevo: Number(inc.canon_nuevo) || 0,
-      aplicado: Number(inc.aplicado) ? 1 : 0,
       contrato_id: inc.contrato_id,
       contrato_numero: contrato?.numero || '—',
       arrendatario: contrato ? (arrById[contrato.arrendatario_id]?.nombre || '—') : '—',
       inmueble: contrato ? (inmById[contrato.inmueble_id]?.direccion || '—') : '—',
+      canon_vigente: contrato ? canonVigente(contrato, norm) : 0,
+      historial,
     };
   });
 }
@@ -208,8 +237,8 @@ async function aplicarIncremento(id) {
   const inc = await incrementos.find(id);
   if (!inc) return null;
   const canonNuevo = Math.round(Number(inc.canon_anterior) * (1 + Number(inc.porcentaje) / 100));
+  // Se guarda como incremento aplicado; rige desde su fecha (ver canonVigente). El canon pactado del contrato no se pisa.
   await incrementos.update(id, { aplicado: 1, canon_nuevo: canonNuevo });
-  await contratos.update(inc.contrato_id, { canon: canonNuevo });
   return canonNuevo;
 }
 
@@ -218,5 +247,5 @@ module.exports = {
   inmueblesConPropietario, contratosDetallados, contratosArrendamiento, pagosDetallados, incrementosDetallados,
   mantenimientosDetallados, predialesDetallados, serviciosPorInmueble,
   mantenimientos, servicios, prediales,
-  registrarPago, aplicarIncremento, crear, numerarExistentes,
+  registrarPago, aplicarIncremento, crear, numerarExistentes, canonVigente,
 };
