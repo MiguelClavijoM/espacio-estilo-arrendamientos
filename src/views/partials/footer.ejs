@@ -32,7 +32,9 @@
   if (location.pathname === '/') return; // el tablero no lleva buscador
   const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   const plano = t => norm(t).replace(/[.,$\s]/g, ''); // para buscar cifras sin puntos ni $
-  document.querySelectorAll('main table').forEach(function (tabla) {
+  const tablasBuscables = Array.from(document.querySelectorAll('main table'));
+  tablasBuscables.forEach(function (tabla, nTabla) {
+    const claveFiltro = 'ee-filtros:' + location.pathname + ':' + nTabla;
     const todas = Array.from(tabla.rows);
     const cab = todas.find(function (tr) { return tr.querySelector('th'); });
     const ths = cab ? Array.from(cab.cells) : [];
@@ -47,7 +49,7 @@
       return t && !/^acciones$/i.test(t) ? '<option value="' + i + '">' + t.replace(/</g, '&lt;') + '</option>' : '';
     }).join('');
     const inp = document.createElement('input');
-    inp.type = 'search'; inp.placeholder = 'Buscar por nombre, estado, ID, cualquier dato…';
+    inp.type = 'search'; inp.setAttribute('aria-label', 'Buscar');
     const ord = document.createElement('select'); ord.className = 'orden'; ord.title = 'Ordenar por';
     ord.innerHTML = '<option value="-1">Ordenar por…</option>' + ths.map(function (th, i) {
       const t = th.textContent.trim();
@@ -59,6 +61,15 @@
     const limpiar = document.createElement('button'); limpiar.type = 'button'; limpiar.textContent = 'Limpiar';
     caja.append(inp, sel, ord, dir, limpiar, cnt);
     tabla.parentNode.insertBefore(caja, tabla);
+    // Los filtros se recuerdan al ir a editar y volver; solo se quitan con «Limpiar».
+    let restaurando = false;
+    function guardarFiltros() {
+      if (restaurando) return;
+      try {
+        if (!inp.value && sel.value === '-1' && ord.value === '-1') localStorage.removeItem(claveFiltro);
+        else localStorage.setItem(claveFiltro, JSON.stringify({ q: inp.value, col: sel.value, ord: ord.value, asc: asc }));
+      } catch (e) { /* sin almacenamiento disponible */ }
+    }
     const vacio = document.createElement('tr'); vacio.className = 'sin-resultados'; vacio.style.display = 'none';
     vacio.innerHTML = '<td colspan="' + ths.length + '">Sin resultados para la búsqueda.</td>';
     filas[filas.length - 1].parentNode.appendChild(vacio);
@@ -79,6 +90,7 @@
       });
       vacio.style.display = n ? 'none' : '';
       cnt.textContent = (q ? n + ' de ' : '') + filas.length + ' registro' + (filas.length === 1 ? '' : 's');
+      guardarFiltros();
     }
     // Ordenar: números y dinero por valor, fechas y textos de forma natural (PG-2 antes que PG-10). Vacíos al final.
     const original = filas.slice();
@@ -100,6 +112,7 @@
       const padre = vacio.parentNode;
       lista.forEach(function (tr) { padre.insertBefore(tr, vacio); if (tr._det) padre.insertBefore(tr._det, vacio); });
       dir.textContent = asc ? '↑ A-Z' : '↓ Z-A';
+      guardarFiltros();
       ths.forEach(function (th, i) {
         const f = th.querySelector('.flecha'); if (!f) return;
         const activa = i === col;
@@ -124,9 +137,20 @@
     });
     inp.addEventListener('input', filtrar);
     sel.addEventListener('change', filtrar);
-    limpiar.addEventListener('click', function () { inp.value = ''; sel.value = '-1'; ord.value = '-1'; asc = true; ordenar(); filtrar(); inp.focus(); });
+    limpiar.addEventListener('click', function () { inp.value = ''; sel.value = '-1'; ord.value = '-1'; asc = true; ordenar(); filtrar(); try { localStorage.removeItem(claveFiltro); } catch (e) {} inp.focus(); });
     const qIni = new URLSearchParams(location.search).get('q'); // ej.: /contratos?q=Vigente
-    if (qIni) inp.value = qIni;
+    let guardado = null;
+    try { guardado = JSON.parse(localStorage.getItem(claveFiltro) || 'null'); } catch (e) { guardado = null; }
+    restaurando = true;
+    if (guardado && !qIni) {
+      inp.value = guardado.q || '';
+      if (guardado.col && sel.querySelector('option[value="' + guardado.col + '"]')) sel.value = guardado.col;
+      if (guardado.ord && ord.querySelector('option[value="' + guardado.ord + '"]')) ord.value = guardado.ord;
+      asc = guardado.asc !== false;
+      if (parseInt(ord.value, 10) >= 0) ordenar();
+    }
+    if (qIni) inp.value = qIni; // un enlace del tablero (?q=) tiene prioridad
+    restaurando = false;
     filtrar();
   });
 })();

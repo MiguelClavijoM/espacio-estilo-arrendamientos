@@ -6,7 +6,7 @@
   <tr>
     <%- include('../partials/mas') %>
     <td><%= it.numero || '—' %></td><td><%= it.contrato_numero %></td><td><%= it.inmueble %></td><td><%= it.tipo_movimiento %></td><td><%= it.parte %>: <%= it.parte_nombre %></td>
-    <td><%= it.periodo %></td><td>$<%= it.valor.toLocaleString('es-CO') %></td>
+    <td><%= it.periodo %></td><td><%= cop(it.valor) %></td>
     <td><span class="badge <%= it.estado === 'Pagado' ? 'badge-ok' : (it.estado === 'En mora' ? 'badge-danger' : 'badge-warn') %>"><%= it.estado %></span></td>
     <td><%= it.dias_mora %></td>
     <td class="actions">
@@ -16,7 +16,7 @@
       </form>
     </td>
   </tr>
-  <%- include('../partials/detalle', { cols: 11, pares: [['Contrato', it.contrato_numero], ['Inmueble', it.inmueble], ['Movimiento', it.tipo_movimiento], ['Pago a nombre de', it.parte + ': ' + it.parte_nombre], ['Periodo', it.periodo], ['Fecha de pago', it.fecha_pago], ['Valor', '$' + Number(it.valor || 0).toLocaleString('es-CO')], ['Estado', it.estado], ['Días de mora', it.dias_mora]] }) %>
+  <%- include('../partials/detalle', { cols: 11, pares: [['Fecha de pago', it.fecha_pago]] }) %>
   <% }) %>
   <% if (items.length === 0) { %><tr><td colspan="11" class="empty">No hay pagos registrados.</td></tr><% } %>
 </table>

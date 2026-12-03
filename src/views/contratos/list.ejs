@@ -6,17 +6,17 @@
   <tr>
     <%- include('../partials/mas') %>
     <td><%= it.numero || '—' %></td><td><span class="badge <%= it.tipo_contrato === 'Mandato' ? 'badge-info' : (it.tipo_contrato === 'Corretaje' ? 'badge-warn' : 'badge-ok') %>"><%= it.tipo_contrato %></span></td><td><%= it.inmueble %></td><td><%= it.arrendatario %></td><td><%= it.propietario %></td>
-    <td><%= it.tipo_contrato === 'Mandato' ? (it.comision || 0) + ' %' : (it.tipo_contrato === 'Corretaje' ? 'Venta $' + Number(it.valor_venta || 0).toLocaleString('es-CO') + ' · ' + (it.comision || 0) + ' %' : '$' + Number(it.canon).toLocaleString('es-CO')) %></td><td><%= it.fecha_inicio %></td><td><%= it.fecha_fin %></td>
+    <td><%= it.tipo_contrato === 'Mandato' ? (it.comision || 0) + ' %' : (it.tipo_contrato === 'Corretaje' ? 'Venta ' + cop(it.valor_venta) + ' · ' + (it.comision || 0) + ' %' : cop(it.canon)) %></td><td><%= it.fecha_inicio %></td><td><%= it.fecha_fin %></td>
     <td><span class="badge <%= it.estado === 'Vigente' ? 'badge-ok' : 'badge-danger' %>"><%= it.estado %></span></td>
     <td class="actions">
-      <% if (it.tipo_contrato !== 'Corretaje') { %><a class="btn btn-small btn-ok" href="/contratos/<%= it.id %>/pdf" target="_blank">Generar PDF</a><% } %>
+      <% if (it.tipo_contrato !== 'Corretaje') { %><a class="btn btn-small btn-ok" href="/contratos/<%= it.id %>/pdf" target="_blank">Generar PDF</a><a class="btn btn-small btn-word" href="/contratos/<%= it.id %>/pdf?formato=word">Word</a><% } %>
       <a class="btn btn-small" href="/contratos/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/contratos/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar contrato?');">
         <button class="btn btn-small btn-danger" type="submit">Eliminar</button>
       </form>
     </td>
   </tr>
-  <%- include('../partials/detalle', { cols: 11, pares: [['Tipo de contrato', it.tipo_contrato], ['Estado', it.estado], ['Propietario', it.propietario], ['Arrendatario', it.arrendatario], ['Inmueble(s)', it.inmueble, true], ['Inicio', it.fecha_inicio], ['Fin', it.fecha_fin], ['Firma del contrato', it.fecha_firma]].concat(it.tipo_contrato === 'Mandato' ? [['Comisión de administración', (it.comision || 0) + ' %'], ['Canon inicial', it.canon_inicial ? '$' + Number(it.canon_inicial).toLocaleString('es-CO') : ''], ['Lugar de pago', it.lugar_pago], ['Cuenta bancaria', it.cuenta_pago], ['Escritura pública N.°', it.escritura_numero], ['Fecha escritura', it.escritura_fecha], ['Notaría N.°', it.notaria], ['Facultades', it.facultades, true]] : (it.tipo_contrato === 'Corretaje' ? [['Valor de venta', it.valor_venta ? '$' + Number(it.valor_venta).toLocaleString('es-CO') : ''], ['Comisión de corretaje', (it.comision || 0) + ' %'], ['Exclusividad', it.exclusividad]] : [['Canon', '$' + Number(it.canon || 0).toLocaleString('es-CO')], ['Día de pago', it.dia_pago], ['N.° de personas', it.num_personas]])) }) %>
+  <%- include('../partials/detalle', { cols: 11, pares: [['Firma del contrato', it.fecha_firma]].concat(it.tipo_contrato === 'Mandato' ? [['Canon inicial', it.canon_inicial ? cop(it.canon_inicial) : ''], ['Lugar de pago', it.lugar_pago], ['Cuenta bancaria', it.cuenta_pago], ['Escritura pública N.°', it.escritura_numero], ['Fecha escritura', it.escritura_fecha], ['Notaría N.°', it.notaria], ['Facultades', it.facultades, true]] : (it.tipo_contrato === 'Corretaje' ? [['Exclusividad', it.exclusividad]] : [['Día de pago', it.dia_pago], ['N.° de personas', it.num_personas]])) }) %>
   <% }) %>
   <% if (items.length === 0) { %><tr><td colspan="11" class="empty">No hay contratos registrados.</td></tr><% } %>
 </table>

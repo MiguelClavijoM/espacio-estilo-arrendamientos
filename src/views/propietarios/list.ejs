@@ -14,7 +14,7 @@
       </form>
     </td>
   </tr>
-  <%- include('../partials/detalle', { cols: 9, pares: [['Nombre', it.nombre], ['Documento', it.documento], ['Ciudad de expedición', it.expedicion], ['Teléfono', it.telefono], ['Correo', it.correo], ['Dirección', it.direccion], ['Matrícula inmobiliaria', it.matricula]] }) %>
+  <%- include('../partials/detalle', { cols: 9, pares: [['Ciudad de expedición', it.expedicion]] }) %>
   <% }) %>
   <% if (items.length === 0) { %><tr><td colspan="9" class="empty">No hay propietarios registrados.</td></tr><% } %>
 </table>

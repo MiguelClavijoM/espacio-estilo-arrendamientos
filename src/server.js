@@ -11,6 +11,8 @@ const app = express();
 const PORT = process.env.PORT || 4000;
 
 app.locals.empresa = require('./config/empresa');
+// Formato único de dinero (COP): $1.500.000. Acepta números o texto (datos guardados como texto).
+app.locals.cop = n => '$' + (Math.round(Number(String(n == null ? 0 : n).replace(/[^\d.-]/g, '')) || 0)).toLocaleString('es-CO');
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 

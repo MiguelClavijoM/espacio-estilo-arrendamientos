@@ -6,14 +6,15 @@
   <tr>
     <td><%= it.numero || '—' %></td><td><%= it.contrato_numero %></td><td><%= it.inmueble %></td><td><%= it.arrendatario %></td>
     <td><%= it.fecha %></td><td><%= it.tipo %></td><td><%= it.porcentaje %>%</td>
-    <td>$<%= it.canon_anterior.toLocaleString('es-CO') %> → $<%= it.canon_nuevo.toLocaleString('es-CO') %></td>
-    <td><span class="badge <%= it.aplicado ? 'badge-ok' : 'badge-warn' %>"><%= it.aplicado ? 'Sí' : 'Pendiente' %></span></td>
+    <td><%= cop(it.canon_anterior) %> → <%= cop(it.canon_nuevo) %></td>
+    <td><span class="badge <%= Number(it.aplicado) ? 'badge-ok' : 'badge-warn' %>"><%= Number(it.aplicado) ? 'Aplicado' : 'Pendiente' %></span></td>
     <td class="actions">
-      <% if (!it.aplicado || Number(it.aplicado) === 0) { %>
+      <% if (!Number(it.aplicado)) { %>
       <form class="inline" method="POST" action="/incrementos/<%= it.id %>/aplicar">
         <button class="btn btn-small btn-ok" type="submit">Aplicar</button>
       </form>
       <a class="btn btn-small" href="/incrementos/<%= it.id %>/carta" target="_blank">Carta</a>
+      <a class="btn btn-small btn-word" href="/incrementos/<%= it.id %>/carta?formato=word" title="Descargar carta en Word">Carta Word</a>
       <% } %>
       <a class="btn btn-small" href="/incrementos/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/incrementos/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar incremento?');">

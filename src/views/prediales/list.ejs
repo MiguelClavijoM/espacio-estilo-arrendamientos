@@ -5,12 +5,12 @@
   <% items.forEach(it => { %>
   <tr>
     <td><%= it.numero || '—' %></td><td><%= it.inmueble %></td><td><%= it.anio %></td>
-    <td>$<%= (it.valor_total || 0).toLocaleString('es-CO') %></td>
-    <td>$<%= (it.valor_pagado || 0).toLocaleString('es-CO') %></td>
-    <td><strong>$<%= (it.valor_pendiente || 0).toLocaleString('es-CO') %></strong></td>
+    <td><%= cop(it.valor_total) %></td>
+    <td><%= cop(it.valor_pagado) %></td>
+    <td><strong><%= cop(it.valor_pendiente) %></strong></td>
     <td><span class="badge <%= it.estado === 'Pagado' ? 'badge-ok' : 'badge-warn' %>"><%= it.estado %></span></td>
     <td><%= it.para_venta || 'No' %></td>
-    <td><%= it.para_venta === 'Sí' ? '$' + (it.valor_venta || 0).toLocaleString('es-CO') : '—' %></td>
+    <td><%= it.para_venta === 'Sí' ? cop(it.valor_venta) : '—' %></td>
     <td class="actions">
       <a class="btn btn-small" href="/prediales/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/prediales/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar registro?');">

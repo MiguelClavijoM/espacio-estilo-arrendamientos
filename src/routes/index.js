@@ -16,6 +16,9 @@ const upload = multer({
 router.get('/uploads/inmuebles/:archivo', fotos.enviar);
 
 // Envuelve un handler async para capturar errores y pasarlos a Express.
+const word = require('../services/word');
+// Convierte a número los campos numéricos que llegan como texto desde los formularios.
+const numeros = (d, campos) => { const o = { ...d }; campos.forEach(k => { if (o[k] !== undefined && o[k] !== '') o[k] = Number(String(o[k]).replace(/[^\d.-]/g, '')) || 0; }); return o; };
 const h = fn => (req, res, next) => fn(req, res, next).catch(next);
 
 // ---------- Tablero / Dashboard ----------
@@ -177,7 +180,7 @@ router.delete('/contratos/:id', h(async (req, res) => {
 }));
 
 // ---------- PDF de contratos (arrendamiento y administración/mandato) ----------
-router.get('/contratos/:id/pdf', h(async (req, res) => {
+router.get('/contratos/:id/pdf', h(async (req, res, next) => {
   const c = await repo.contratos.find(req.params.id);
   if (!c) return res.status(404).send('Contrato no encontrado');
   const L = require('../services/letras');
@@ -187,14 +190,14 @@ router.get('/contratos/:id/pdf', h(async (req, res) => {
     const [prop, todosInm, servs] = await Promise.all([repo.propietarios.find(c.propietario_id), repo.inmuebles.all(), repo.servicios.all()]);
     const inms = (c.inmuebles_ids || []).map(id => todosInm.find(i => i.id === id)).filter(Boolean);
     const servicios = servs.filter(s => (c.inmuebles_ids || []).includes(s.inmueble_id));
-    return res.render('contratos/pdf/mandato', { c, prop: prop || {}, inms, servicios, L, E });
+    return word.salida(req, res, next, 'contratos/pdf/mandato', { c, prop: prop || {}, inms, servicios, L, E }, `Contrato_Administracion_${c.numero || c.id}`);
   }
   if (tipo === 'Arrendamiento') {
     const [arr, inm] = await Promise.all([repo.arrendatarios.find(c.arrendatario_id), repo.inmuebles.find(c.inmueble_id)]);
     const a = arr || {};
     const cods = (a.codeudores && a.codeudores.length) ? a.codeudores
       : (a.codeudor_nombre ? [{ nombre: a.codeudor_nombre, documento: a.codeudor_documento, expedicion: '', telefono: a.codeudor_telefono, correo: a.codeudor_correo }] : []);
-    return res.render('contratos/pdf/arrendamiento', { c, arr: a, inm: inm || {}, cods, L, E });
+    return word.salida(req, res, next, 'contratos/pdf/arrendamiento', { c, arr: a, inm: inm || {}, cods, L, E }, `Contrato_Arrendamiento_${c.numero || c.id}`);
   }
   res.status(404).send('Aún no hay formato de PDF para este tipo de contrato.');
 }));
@@ -208,14 +211,14 @@ router.get('/pagos/nuevo', h(async (req, res) => {
 }));
 router.post('/pagos', h(async (req, res) => {
   // Registrar un pago aplica automáticamente la regla de negocio de mora (repo.registrarPago).
-  await repo.registrarPago(req.body);
+  await repo.registrarPago(numeros(req.body, ['valor', 'dias_mora']));
   res.redirect('/pagos');
 }));
 router.get('/pagos/:id/editar', h(async (req, res) => {
   res.render('pagos/form', { item: await repo.pagos.find(req.params.id), action: `/pagos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento() });
 }));
 router.put('/pagos/:id', h(async (req, res) => {
-  await repo.pagos.update(req.params.id, req.body);
+  await repo.pagos.update(req.params.id, numeros(req.body, ['valor', 'dias_mora']));
   res.redirect('/pagos');
 }));
 router.delete('/pagos/:id', h(async (req, res) => {
@@ -231,18 +234,26 @@ router.get('/incrementos/nuevo', h(async (req, res) => {
   res.render('incrementos/form', { item: {}, action: '/incrementos', contratos: await repo.contratosArrendamiento() });
 }));
 router.post('/incrementos', h(async (req, res) => {
-  await repo.crear('incrementos', req.body);
+  await repo.crear('incrementos', numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']));
   res.redirect('/incrementos');
 }));
 router.get('/incrementos/:id/editar', h(async (req, res) => {
   res.render('incrementos/form', { item: await repo.incrementos.find(req.params.id), action: `/incrementos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento() });
 }));
 router.put('/incrementos/:id', h(async (req, res) => {
-  await repo.incrementos.update(req.params.id, req.body);
+  const antes = await repo.incrementos.find(req.params.id);
+  const d = numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']);
+  d.aplicado = Number(d.aplicado) ? 1 : 0;
+  await repo.incrementos.update(req.params.id, d);
+  // Al cambiar el estado desde «Editar», el canon del contrato se mantiene coherente:
+  // Aplicado → el contrato queda con el canon nuevo; Pendiente → vuelve al canon anterior.
+  const eraAplicado = antes && Number(antes.aplicado) === 1;
+  if (d.aplicado === 1 && !eraAplicado) await repo.contratos.update(d.contrato_id, { canon: d.canon_nuevo });
+  if (d.aplicado === 0 && eraAplicado) await repo.contratos.update(d.contrato_id, { canon: d.canon_anterior });
   res.redirect('/incrementos');
 }));
 // Carta de comunicación del incremento al arrendatario (imprimible).
-router.get('/incrementos/:id/carta', h(async (req, res) => {
+router.get('/incrementos/:id/carta', h(async (req, res, next) => {
   const inc = await repo.incrementos.find(req.params.id);
   if (!inc) return res.status(404).send('Incremento no encontrado');
   const contrato = await repo.contratos.find(inc.contrato_id);
@@ -257,13 +268,13 @@ router.get('/incrementos/:id/carta', h(async (req, res) => {
   const ini = new Date(inc.fecha + 'T12:00:00Z');
   const fin = new Date(ini); fin.setUTCFullYear(fin.getUTCFullYear() + 1); fin.setUTCDate(fin.getUTCDate() - 1);
   const hoyD = new Date(Date.now() - 5 * 3600 * 1000); // hora de Colombia
-  res.render('incrementos/carta', {
+  word.salida(req, res, next, 'incrementos/carta', {
     inc, contrato, arr: arr || {}, inm: inm || {},
     hoy: fmt(hoyD), fechaEfectiva: fmt(ini), fechaFinVigencia: fmt(fin, false),
     anioIPC: ini.getUTCFullYear() - 1,
     canonLetras: LT.pesosEnLetras(inc.canon_nuevo),
     diasAnticipacion,
-  });
+  }, `Carta_Incremento_${inc.numero || inc.id}`, { numeroPagina: false, margenes: { top: 1020, right: 1250, bottom: 900, left: 1250, header: 400, footer: 400 } });
 }));
 // Aplica el incremento: recalcula el canon del contrato (regla de negocio, repo.aplicarIncremento).
 router.post('/incrementos/:id/aplicar', h(async (req, res) => {
@@ -298,15 +309,6 @@ router.put('/mantenimientos/:id', h(async (req, res) => {
   const d = { ...req.body, valor: Number(req.body.valor) || 0 };
   if (!ESTADOS_MANT.includes(d.estado)) delete d.estado;
   if (d.estado === 'Terminado' && !d.fecha_terminacion) d.fecha_terminacion = new Date().toISOString().slice(0, 10);
-  await repo.mantenimientos.update(req.params.id, d);
-  res.redirect('/mantenimientos');
-}));
-router.post('/mantenimientos/:id/estado', h(async (req, res) => {
-  const estado = req.body.estado;
-  if (!ESTADOS_MANT.includes(estado)) return res.redirect('/mantenimientos');
-  const m = await repo.mantenimientos.find(req.params.id);
-  const d = { estado };
-  if (estado === 'Terminado' && !(m && m.fecha_terminacion)) d.fecha_terminacion = new Date().toISOString().slice(0, 10);
   await repo.mantenimientos.update(req.params.id, d);
   res.redirect('/mantenimientos');
 }));

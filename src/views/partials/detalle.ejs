@@ -1,4 +1,4 @@
-<% const _v = x => (x === undefined || x === null || String(x).trim() === '') ? '—' : String(x); %>
-<tr class="detalle-fila"><td colspan="<%= cols %>"><dl class="detalle">
-<% pares.forEach(p => { %><div class="d-item<%= p[2] ? ' d-ancho' : '' %>"><dt><%= p[0] %></dt><dd><%= _v(p[1]) %></dd></div>
-<% }) %></dl></td></tr>
+<% const _lleno = x => !(x === undefined || x === null || String(x).trim() === ''); const _p = pares.filter(p => _lleno(p[1])); %>
+<tr class="detalle-fila"><td colspan="<%= cols %>"><% if (!_p.length) { %><p class="d-vacio">Sin información adicional.</p><% } else { %><dl class="detalle">
+<% _p.forEach(p => { %><div class="d-item<%= p[2] ? ' d-ancho' : '' %>"><dt><%= p[0] %></dt><dd><%= p[1] %></dd></div>
+<% }) %></dl><% } %></td></tr>

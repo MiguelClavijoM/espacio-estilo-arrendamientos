@@ -26,6 +26,7 @@
 <body>
 <div class="no-print">
   <button onclick="window.print()">Imprimir / Guardar como PDF</button>
+  <a href="?formato=word" style="background:#fff;color:#2b579a;border-radius:4px;padding:6px 12px;font-weight:bold;text-decoration:none;">Descargar Word (.docx)</a>
   <small>En la ventana de impresión elija «Guardar como PDF» y desactive «Encabezados y pies de página».</small>
   <a href="/incrementos" style="color:#fff;margin-left:auto">Volver</a>
 </div>
@@ -48,7 +49,7 @@
 
     <p class="izq" style="margin:18px 0 14px;">Ref: Notificación Incremento del canon de arrendamiento</p>
 
-    <p>Por medio de la presente, se informa que, a partir del <%= fechaEfectiva %> hasta el <%= fechaFinVigencia %>, se incrementa en un <%= inc.porcentaje %>%<% if (esIPC) { %> (valor IPC del año <%= anioIPC %>)<% } %> el canon mensual de arrendamiento correspondiente al inmueble de la <%= v(inm.direccion) %> en <%= ciudad %>, quedando en <%= String(canonLetras).replace(/\s*\(\$.*$/, '').toUpperCase() %> ($<%= Number(inc.canon_nuevo).toLocaleString('es-CO') %>).</p>
+    <p>Por medio de la presente, se informa que, a partir del <%= fechaEfectiva %> hasta el <%= fechaFinVigencia %>, se incrementa en un <%= inc.porcentaje %>%<% if (esIPC) { %> (valor IPC del año <%= anioIPC %>)<% } %> el canon mensual de arrendamiento correspondiente al inmueble de la <%= v(inm.direccion) %> en <%= ciudad %>, quedando en <%= String(canonLetras).replace(/\s*\(\$.*$/, '').toUpperCase() %> (<%= cop(inc.canon_nuevo) %>).</p>
 
     <p style="margin-top:26px;">Cualquier inquietud favor comunicarse al número <%= tel %> de la ciudad de <%= ciudad %> Quindío.</p>
 

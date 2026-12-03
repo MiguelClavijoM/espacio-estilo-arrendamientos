@@ -18,8 +18,8 @@
   <div><label>Canon nuevo</label><input name="canon_nuevo" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.canon_nuevo || '' %>" required></div>
   <div><label>¿Aplicado?</label>
     <select name="aplicado">
-      <option value="0" <%= !item.aplicado ? 'selected' : '' %>>Pendiente</option>
-      <option value="1" <%= item.aplicado ? 'selected' : '' %>>Aplicado</option>
+      <option value="0" <%= !Number(item.aplicado) ? 'selected' : '' %>>Pendiente</option>
+      <option value="1" <%= Number(item.aplicado) ? 'selected' : '' %>>Aplicado</option>
     </select>
   </div>
   <div style="grid-column:1/-1;margin-top:8px;">

@@ -7,7 +7,7 @@
     <%- include('../partials/mas') %>
     <td><%= it.numero || '—' %></td><td><%= it.direccion %></td><td><%= it.tipo %></td><td><%= it.propietario_nombre %></td>
     <td><span class="badge <%= it.estado === 'Arrendado' ? 'badge-ok' : 'badge-warn' %>"><%= it.estado %></span></td>
-    <td>$<%= Number(it.valor_referencia||0).toLocaleString('es-CO') %></td>
+    <td><%= cop(it.valor_referencia) %></td>
     <td><%= it.observaciones || '—' %></td><td>
       <% if (it.fotos && it.fotos.length) { %>
       <button type="button" class="foto-mini" data-dir="<%= it.direccion %>" data-fotos="<%= JSON.stringify(it.fotos) %>" title="Ver fotos">
@@ -22,7 +22,7 @@
       </form>
     </td>
   </tr>
-  <%- include('../partials/detalle', { cols: 10, pares: [['Dirección', it.direccion], ['Tipo', it.tipo], ['Clase', it.clase], ['Estrato', it.estrato], ['Propietario', it.propietario_nombre], ['Matrícula inmobiliaria', it.matricula], ['Estado', it.estado], ['Valor de referencia', it.valor_referencia ? '$' + Number(it.valor_referencia).toLocaleString('es-CO') : ''], ['Características', it.descripcion, true], ['Observaciones', it.observaciones, true]] }) %>
+  <%- include('../partials/detalle', { cols: 10, pares: [['Clase', it.clase], ['Estrato', it.estrato], ['Matrícula inmobiliaria', it.matricula], ['Características', it.descripcion, true]] }) %>
   <% }) %>
   <% if (items.length === 0) { %><tr><td colspan="10" class="empty">No hay inmuebles registrados.</td></tr><% } %>
 </table>

@@ -64,6 +64,8 @@ async function pagosDetallados() {
     const parte = pg.parte || 'Arrendatario';
     return {
       ...pg,
+      valor: Number(pg.valor) || 0,
+      dias_mora: Number(pg.dias_mora) || 0,
       contrato_id: pg.contrato_id,
       contrato_numero: contrato?.numero || '—',
       arrendatario,
@@ -87,6 +89,10 @@ async function incrementosDetallados() {
     const contrato = conById[inc.contrato_id];
     return {
       ...inc,
+      porcentaje: Number(inc.porcentaje) || 0,
+      canon_anterior: Number(inc.canon_anterior) || 0,
+      canon_nuevo: Number(inc.canon_nuevo) || 0,
+      aplicado: Number(inc.aplicado) ? 1 : 0,
       contrato_id: inc.contrato_id,
       contrato_numero: contrato?.numero || '—',
       arrendatario: contrato ? (arrById[contrato.arrendatario_id]?.nombre || '—') : '—',
@@ -201,7 +207,7 @@ async function registrarPago(data) {
 async function aplicarIncremento(id) {
   const inc = await incrementos.find(id);
   if (!inc) return null;
-  const canonNuevo = Math.round(inc.canon_anterior * (1 + inc.porcentaje / 100));
+  const canonNuevo = Math.round(Number(inc.canon_anterior) * (1 + Number(inc.porcentaje) / 100));
   await incrementos.update(id, { aplicado: 1, canon_nuevo: canonNuevo });
   await contratos.update(inc.contrato_id, { canon: canonNuevo });
   return canonNuevo;

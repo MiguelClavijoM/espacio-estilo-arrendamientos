@@ -32,10 +32,10 @@
   <% moras.forEach(m => { %>
   <tr class="fila-link" data-href="/pagos/<%= m.pago_id %>/editar" title="Abrir pago">
     <td><a href="/pagos/<%= m.pago_id %>/editar"><%= m.contrato_numero %></a></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
-    <td>$<%= m.valor.toLocaleString('es-CO') %></td>
+    <td><%= cop(m.valor) %></td>
     <td><span class="badge badge-danger"><%= m.dias_mora %> días</span></td>
-    <td>$<%= m.interes_mora.toLocaleString('es-CO') %></td>
-    <td><strong>$<%= m.total_mora.toLocaleString('es-CO') %></strong></td>
+    <td><%= cop(m.interes_mora) %></td>
+    <td><strong><%= cop(m.total_mora) %></strong></td>
   </tr>
   <% }) %>
 </table>
@@ -52,7 +52,7 @@
   <tr class="fila-link" data-href="/incrementos/<%= i.id %>/editar" title="Abrir incremento">
     <td><a href="/incrementos/<%= i.id %>/editar"><%= i.contrato_numero %></a></td><td><%= i.inmueble %></td><td><%= i.arrendatario %></td><td><%= i.fecha %></td>
     <td><%= i.tipo %></td><td><%= i.porcentaje %>%</td>
-    <td>$<%= i.canon_anterior.toLocaleString('es-CO') %> → $<%= i.canon_nuevo.toLocaleString('es-CO') %></td>
+    <td><%= cop(i.canon_anterior) %> → <%= cop(i.canon_nuevo) %></td>
     <td>
       <a class="btn btn-small" href="/incrementos/<%= i.id %>/carta" target="_blank">Generar carta</a><br>
       <small>Enviar antes del <%= i.fecha_limite_carta %></small><br>

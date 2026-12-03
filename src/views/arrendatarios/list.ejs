@@ -16,7 +16,7 @@
       </form>
     </td>
   </tr>
-  <%- include('../partials/detalle', { cols: 8, pares: [['Nombre', it.nombre], ['Documento', it.documento], ['Ciudad de expedición', it.expedicion], ['Teléfono', it.telefono], ['Correo', it.correo]].concat(cods.map((c, n) => ['Codeudor ' + (n + 1), [c.nombre, c.documento ? 'Doc. ' + c.documento : '', c.expedicion ? 'Exp. ' + c.expedicion : '', c.telefono ? 'Tel. ' + c.telefono : '', c.correo].filter(Boolean).join(' · '), true])) }) %>
+  <%- include('../partials/detalle', { cols: 8, pares: cods.map((c, n) => ['Codeudor ' + (n + 1) + ' — ' + c.nombre, [c.expedicion ? 'Exp. en ' + c.expedicion : '', c.telefono ? 'Tel. ' + c.telefono : '', c.correo].filter(Boolean).join(' · ')]).concat([['Ciudad de expedición', it.expedicion]]) }) %>
   <% }) %>
   <% if (items.length === 0) { %><tr><td colspan="8" class="empty">No hay arrendatarios registrados.</td></tr><% } %>
 </table>

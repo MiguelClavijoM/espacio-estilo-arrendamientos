@@ -7,14 +7,8 @@
     <%- include('../partials/mas') %>
     <td><%= it.numero || '—' %></td><td><%= it.inmueble %></td><td><%= it.tipo %></td>
     <td><%= it.fecha_solicitud %></td><td><%= it.fecha_terminacion || '—' %></td>
-    <td>
-      <form class="inline" method="POST" action="/mantenimientos/<%= it.id %>/estado">
-        <select name="estado" class="sel-estado" onchange="this.form.submit()" aria-label="Cambiar estado">
-          <% ['Pendiente','En proceso','Terminado','Cancelado'].forEach(e => { %><option <%= it.estado === e ? 'selected' : '' %>><%= e %></option><% }) %>
-        </select>
-      </form>
-    </td>
-    <td>$<%= (it.valor || 0).toLocaleString('es-CO') %></td>
+    <td><span class="badge <%= ({ 'Pendiente': 'badge-warn', 'En proceso': 'badge-info', 'Terminado': 'badge-ok', 'Cancelado': 'badge-gris' })[it.estado] || 'badge-warn' %>"><%= it.estado %></span></td>
+    <td><%= cop(it.valor) %></td>
     <td class="actions">
       <a class="btn btn-small" href="/mantenimientos/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/mantenimientos/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar mantenimiento?');">
@@ -22,7 +16,7 @@
       </form>
     </td>
   </tr>
-  <%- include('../partials/detalle', { cols: 9, pares: [['Inmueble', it.inmueble], ['Tipo de arreglo', it.tipo], ['Fecha de solicitud', it.fecha_solicitud], ['Fecha de terminación', it.fecha_terminacion], ['Estado', it.estado], ['Valor', '$' + Number(it.valor || 0).toLocaleString('es-CO')], ['Descripción', it.descripcion, true]] }) %>
+  <%- include('../partials/detalle', { cols: 9, pares: [['Descripción', it.descripcion, true]] }) %>
   <% }) %>
   <% if (items.length === 0) { %><tr><td colspan="9" class="empty">No hay mantenimientos registrados.</td></tr><% } %>
 </table>
