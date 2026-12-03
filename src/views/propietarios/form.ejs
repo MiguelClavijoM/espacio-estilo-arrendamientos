@@ -7,10 +7,34 @@
   <div><label>Teléfono</label><input name="telefono" value="<%= item.telefono || '' %>"></div>
   <div><label>Correo</label><input name="correo" type="email" value="<%= item.correo || '' %>"></div>
   <div><label>Dirección</label><input name="direccion" value="<%= item.direccion || '' %>"></div>
-  <div style="grid-column:1/-1"><label>N.° de matrícula inmobiliaria</label><input name="matricula" value="<%= item.matricula || '' %>" placeholder="Si tiene varios inmuebles, sepárelas con coma. Ej.: 280-12345, 280-67890"></div>
+  <div style="grid-column:1/-1">
+    <label>N.° de matrícula inmobiliaria</label>
+    <input type="hidden" name="matricula" id="matricula_val" value="<%= item.matricula || '' %>">
+    <div id="matriculas"></div>
+    <button type="button" class="btn btn-sec" id="add_mat">+ Agregar inmueble</button>
+    <div class="hint">Una matrícula por casilla. Ej.: 280-12345</div>
+  </div>
   <div class="form-acciones">
     <button class="btn" type="submit">Guardar</button>
     <a class="btn btn-cancelar" href="/propietarios">Cancelar</a>
   </div>
 </form>
+<script>
+(function(){
+  var cont=document.getElementById('matriculas'), hid=document.getElementById('matricula_val');
+  function fila(v){
+    var d=document.createElement('div'); d.className='mat-fila';
+    var i=document.createElement('input'); i.className='mat-inp'; i.value=v||''; i.placeholder='Ej.: 280-12345';
+    var b=document.createElement('button'); b.type='button'; b.className='btn btn-sec mat-quitar'; b.textContent='Quitar'; b.setAttribute('aria-label','Quitar matrícula');
+    b.onclick=function(){ if(cont.children.length>1) d.remove(); else i.value=''; sync(); };
+    i.oninput=sync; d.appendChild(i); d.appendChild(b); cont.appendChild(d); return i;
+  }
+  function sync(){ hid.value=[].map.call(cont.querySelectorAll('.mat-inp'),function(x){return x.value.trim();}).filter(Boolean).join(', '); }
+  var ini=(hid.value||'').split(/[,;]+/).map(function(x){return x.trim();}).filter(Boolean);
+  if(!ini.length) ini=[''];
+  ini.forEach(fila);
+  document.getElementById('add_mat').onclick=function(){ fila('').focus(); };
+  hid.form.addEventListener('submit',sync);
+})();
+</script>
 <%- include('../partials/footer') %>

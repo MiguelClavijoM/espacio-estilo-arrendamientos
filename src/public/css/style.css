@@ -304,3 +304,9 @@ tr.con-detalle>td{background:#eef3f9;}
 
 /* Tablero: "Enviar antes del" en segunda fila */
 .enviar-antes{display:block;margin:6px 0 4px;}
+
+/* Matrículas múltiples */
+.mat-fila{display:flex;gap:8px;margin-bottom:8px;align-items:center;}
+.mat-fila .mat-inp{flex:1;min-width:0;}
+.mat-fila .mat-quitar{flex:none;}
+@media (max-width:700px){.mat-fila .mat-quitar{min-height:44px;}}
