@@ -254,3 +254,18 @@ tr.con-detalle>td{background:#eef3f9;}
   .form-grid .form-acciones .btn,.form-grid .form-acciones button.btn[type=submit]{flex:1;width:auto;min-width:0;min-height:44px;padding:12px;font-size:15px;}
 }
 .hint{display:block;color:#6b7785;font-size:12px;margin-top:4px;font-weight:normal;}
+
+.btn-mas::before{content:'+';}
+.btn-mas[aria-expanded="true"]::before{content:'\2212';}
+.btn-mas{font-family:Arial,Helvetica,sans-serif;display:inline-flex;align-items:center;justify-content:center;}
+/* Móvil: botones de acciones con la misma altura y repartidos por igual */
+@media (max-width:700px){
+  table.tabla-movil td.actions{align-items:stretch;}
+  table.tabla-movil td.actions > a.btn,
+  table.tabla-movil td.actions > form.inline{margin:0;display:flex;flex:1 1 0;min-width:0;}
+  table.tabla-movil td.actions > form.inline > button{width:100%;}
+  table.tabla-movil td.actions .btn,
+  table.tabla-movil td.actions button.btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;line-height:1.2;padding:10px 12px;font-size:14px;text-align:center;}
+  table.tabla-movil td.actions .desc-doc{flex:1 1 100%;}
+  table.tabla-movil td.actions .desc-doc .btn-descargar{display:inline-flex;}
+}
