@@ -1,35 +1,44 @@
-# Prototipo — Sistema de información para la gestión integral de arrendamientos
+# Prototipo: Sistema de información para la gestión integral de arrendamientos
 
-**ESPACIO & ESTILO INMOBILIARIA — Armenia, Quindío**
+**ESPACIO & ESTILO INMOBILIARIA, Armenia (Quindío)**
 
-Proyecto de Grado (Proyecto Aplicado), UNAD — Ingeniería de Sistemas · Fase 4
+Proyecto de Grado (Proyecto Aplicado), UNAD, Ingeniería de Sistemas · Fase 5
 **Estudiantes:** Luis Miguel Clavijo Muñoz y Jazmín Jaramillo Salcedo
 **Tutor:** Orlando Gómez Barboza
+
+**Prototipo en línea:** https://espacio-estilo-arrendamientos--espacio-estilo-inmobiliaria.us-east4.hosted.app (requiere usuario y contraseña del administrador).
 
 ---
 
 ## 1. ¿Qué es este repositorio?
 
-Es el **prototipo funcional (TRL 5)** del sistema descrito en el Documento Maestro del proyecto. Centraliza la información de arrendamientos de la inmobiliaria, que antes estaba dispersa en Excel, WhatsApp y papel, y genera alertas automáticas de vencimientos, mora e incrementos.
+Es el **prototipo funcional (TRL 5)** del sistema descrito en el Documento Maestro del proyecto. Centraliza la información de arrendamientos de la inmobiliaria, que antes estaba dispersa en archivo físico, Excel, carpetas digitales y WhatsApp, y genera alertas automáticas de vencimientos, mora e incrementos.
 
-**Tecnología:** Node.js + Express, vistas EJS renderizadas en el servidor y Firebase Firestore como base de datos. Arquitectura monolítica de tres capas (rutas, servicios con lógica de negocio y adaptador de datos).
+**Tecnología:** Node.js + Express, vistas EJS renderizadas en el servidor y Firebase Firestore como base de datos. Arquitectura monolítica de tres capas (rutas, servicios con lógica de negocio y adaptador de datos). Despliegue en Firebase App Hosting.
 
 ## 2. ¿Qué hace el sistema?
 
-| Módulo | Funcionalidad |
+El menú principal tiene diez secciones:
+
+| Sección | Funcionalidad |
 |---|---|
-| Propietarios, arrendatarios e inmuebles | Crear, consultar, editar y eliminar (CRUD). |
-| Contratos | CRUD vinculando un inmueble, un arrendatario y un propietario. |
-| Pagos | Registro con cálculo automático de días de mora y estado (Pagado / Pendiente / En mora). |
-| Incrementos | Registro y aplicación; al aplicar se recalcula el canon vigente del contrato. |
-| Tablero de alertas | Contratos por vencer (60-90 días), arrendatarios en mora e incrementos pendientes. |
+| Tablero | Alertas de contratos por vencer (hasta 90 días), arrendatarios en mora e incrementos pendientes. |
+| Propietarios, arrendatarios e inmuebles | Crear, consultar, editar y eliminar (CRUD). Los inmuebles admiten fotografías. |
+| Contratos | CRUD vinculando inmueble, arrendatario y propietario. Genera en Word el contrato de arrendamiento y el de administración (mandato). |
+| Cánones / Mora | Registro de pagos con cálculo automático de días de mora, estado (Pagado, Pendiente, En mora), interés de mora (1,5 % mensual por defecto) y total a pagar. |
+| Incrementos | Registro y aplicación. Al aplicar se recalcula el canon vigente del contrato. Genera en Word la carta de incremento al arrendatario. |
+| Mantenimientos | Registro de arreglos por inmueble, con tipo, valor y estado. |
+| Servicios públicos | Registro de los servicios de cada inmueble. |
+| Prediales | Registro del impuesto predial por inmueble. |
+
+**Acceso:** toda la aplicación requiere iniciar sesión. En la nube se usa Firebase Authentication (correo y contraseña) y el servidor mantiene la sesión en una cookie HttpOnly que caduca tras 2 horas sin actividad.
 
 ## 3. Cómo verlo funcionando (para el tutor)
 
-**Requisito:** tener [Node.js](https://nodejs.org) 18 o superior instalado. No se necesita cuenta de GitHub, de Firebase ni credenciales.
+**Requisito:** [Node.js](https://nodejs.org) 18 o superior. No se necesita cuenta de GitHub, de Firebase ni credenciales.
 
-1. Descargar el código: en esta página, botón verde **Code → Download ZIP**, y descomprimirlo. (O con Git: `git clone https://github.com/MiguelClavijoM/espacio-estilo-arrendamientos.git`).
-2. Abrir una terminal dentro de la carpeta del proyecto (la que contiene `package.json`) e instalar dependencias:
+1. Descargar el código: botón verde **Code → Download ZIP** y descomprimirlo (o `git clone https://github.com/MiguelClavijoM/espacio-estilo-arrendamientos.git`).
+2. Abrir una terminal en la carpeta del proyecto (la que contiene `package.json`) e instalar dependencias:
 
    ```bash
    npm install
@@ -41,15 +50,19 @@ Es el **prototipo funcional (TRL 5)** del sistema descrito en el Documento Maest
    npm run start:mock
    ```
 
-4. Abrir en el navegador: **http://localhost:4000**
+4. Abrir **http://localhost:4000** e iniciar sesión con el usuario de prueba del modo demostración:
 
-Se verá el tablero con datos de ejemplo ya cargados. En el menú se puede entrar a cada módulo. En modo demostración los datos viven en memoria y se reinician al cerrar el servidor.
+   - Usuario: `admin`
+   - Contraseña: `Demo-2026-ee`
+
+   (Este usuario solo existe en modo demostración. Los datos viven en memoria y se reinician al cerrar el servidor.)
 
 **Recorrido sugerido (5 minutos):**
 1. Ver el **tablero** con sus tres alertas.
-2. Entrar a **Pagos → Nuevo** y registrar un pago con fecha posterior al día pactado: el sistema calcula los días de mora y lo marca "En mora".
-3. Entrar a **Incrementos**, aplicar uno pendiente y revisar en **Contratos** que el canon se actualizó.
-4. Volver al **tablero** y comprobar que las alertas reflejan los cambios.
+2. Entrar a **Cánones / Mora → Nuevo** y registrar un pago con fecha posterior al día pactado: el sistema calcula los días de mora y lo marca "En mora".
+3. Entrar a **Incrementos**, descargar la carta de un incremento pendiente y aplicarlo. Revisar en **Contratos** que el canon se actualizó.
+4. En **Contratos**, descargar el contrato en Word.
+5. Volver al **tablero** y comprobar que las alertas reflejan los cambios.
 
 ## 4. Modos de ejecución
 
@@ -57,10 +70,8 @@ El motor de datos se elige con la variable `DB_DRIVER`. La lógica de negocio y 
 
 | Modo | Comando | Datos |
 |---|---|---|
-| Demostración | `npm run start:mock` | En memoria, se pierden al reiniciar. No requiere credenciales. |
+| Demostración | `npm run start:mock` | En memoria, se pierden al reiniciar. Sin credenciales. Usuario de prueba `admin`. |
 | Firestore | `npm run start:firestore` | Persistentes en un proyecto de Firebase. Requiere credenciales (sección 5). |
-
-El prototipo fue ejecutado por los estudiantes contra un proyecto real de Firestore, con datos de ejemplo cargados en la primera ejecución y operaciones de escritura persistidas en la nube.
 
 ## 5. Ejecutar con Firestore (opcional)
 
@@ -81,24 +92,33 @@ Las credenciales del proyecto de los estudiantes **no** se incluyen en el reposi
      npm run start:firestore
      ```
 
-En el primer arranque, si la colección `propietarios` está vacía, se cargan automáticamente los datos de ejemplo (ficticios) de `src/db/seedData.js`.
+4. Sin configuración web de Firebase, el acceso usa el login local. Para crear o restablecer el usuario administrador: `npm run crear-admin`.
+
+Variables de entorno opcionales: `SESSION_SECRET` (firma de la cookie de sesión), `MORA_TASA_MENSUAL` (tasa de interés de mora, 1,5 por defecto), `SEED_DATOS=si` (carga datos de ejemplo en Firestore) y `STORAGE_BUCKET` (almacenamiento de fotos).
+
+Los datos personales de la empresa (`src/config/empresa.privada.json`) y la configuración web de Firebase (`src/config/firebase.web.json`) no se suben a GitHub. Hay archivos `*.ejemplo.json` como guía.
 
 ## 6. Estructura del proyecto
 
 ```
 ├── src/
-│   ├── server.js                # Punto de entrada (Express, puerto 4000)
-│   ├── routes/index.js          # Rutas HTTP de cada módulo
+│   ├── server.js                # Punto de entrada (Express, puerto 4000), sesión y acceso
+│   ├── routes/                  # Rutas HTTP (index.js: módulos, auth.js: inicio de sesión)
 │   ├── services/
 │   │   ├── repo.js              # Reglas de negocio (mora, incrementos)
-│   │   └── dashboard.js         # Consultas del tablero de alertas
+│   │   ├── dashboard.js         # Consultas del tablero de alertas
+│   │   ├── auth.js              # Acceso local (contraseñas con scrypt)
+│   │   ├── word.js, letras.js   # Generación de documentos Word y números en letras
+│   │   └── fotos.js             # Fotografías de inmuebles
 │   ├── db/
 │   │   ├── datastore.js         # Selector de adaptador (mock | firestore)
 │   │   ├── mockAdapter.js       # Adaptador en memoria
 │   │   ├── firestoreAdapter.js  # Adaptador Firestore
 │   │   └── seedData.js          # Datos de ejemplo (ficticios)
-│   ├── views/                   # Plantillas EJS
-│   └── public/css/style.css
+│   ├── views/                   # Plantillas EJS de cada módulo y de los documentos
+│   └── public/                  # Estilos e imágenes
+├── scripts/crear-admin.js       # Crea o restablece el usuario administrador
+├── apphosting.yaml              # Configuración de Firebase App Hosting
 ├── package.json
 └── .gitignore
 ```
@@ -107,6 +127,6 @@ En el primer arranque, si la colección `propietarios` está vacía, se cargan a
 
 - **Diseño de la solución:** diagramas de casos de uso, clases, entidad-relación y wireframe.
 - **Desarrollo del prototipo:** Sprint Review y matriz de pruebas funcionales de caja negra.
-- **Anexo 3:** enlace a este repositorio y al video de socialización.
+- **Anexo 3:** enlaces a este repositorio, al prototipo y a los videos.
 
 Los datos incluidos en el repositorio son ficticios y solo sirven para demostración.
