@@ -7,6 +7,21 @@
 <% if (ok) { %><div class="alerta alerta-ok"><%= ok %></div><% } %>
 <% if (error) { %><div class="alerta alerta-error"><%= error %></div><% } %>
 
+<section class="plantilla" id="datos-inmobiliaria">
+  <div class="pl-cab">
+    <div>
+      <h2>Datos de la inmobiliaria</h2>
+      <p class="note">Se usan en todos los contratos y cartas (campos como <code>{representante}</code> o <code>{empresa_telefono}</code>). Cámbielos aquí, no en el archivo de Word. Si deja una casilla vacía, vuelve al valor original.</p>
+    </div>
+  </div>
+  <form method="POST" action="/plantillas/empresa" class="form-grid pl-form">
+    <% empresaCampos.forEach(([k, etiqueta, ayuda]) => { %>
+    <div><label for="e_<%= k %>"><%= etiqueta %></label><input id="e_<%= k %>" name="<%= k %>" value="<%= empresaValores[k] %>" placeholder="<%= empresaDefecto[k] %>"><% if (ayuda) { %><div class="hint"><%= ayuda %></div><% } %></div>
+    <% }) %>
+    <div class="form-acciones"><span class="note" style="margin:0">Los cambios se ven de inmediato en los documentos.</span><button class="btn" type="submit">Guardar datos</button></div>
+  </form>
+</section>
+
 <% lista.forEach(p => { %>
 <section class="plantilla">
   <div class="pl-cab">
@@ -44,20 +59,36 @@
   <% } %>
   <% } %>
 
+  <% const auto = p.campos.filter(c => !deInmobiliaria.has(c[0])), deInm = p.campos.filter(c => deInmobiliaria.has(c[0])); %>
   <details class="pl-campos">
     <summary>Campos disponibles (<%= p.campos.length + (p.lista ? p.lista.campos.length : 0) %>)</summary>
-    <table class="no-buscador">
+    <p class="pl-grupo">Automáticos <small>Los llena el sistema con los datos de cada <%= p.clave === 'carta-incremento' ? 'incremento' : 'contrato' %>. Para cambiarlos, edite el registro.</small></p>
+    <table class="no-buscador pl-tabla">
       <tr><th>Campo</th><th>Qué contiene</th><th>Ejemplo</th></tr>
-      <% p.campos.forEach(([k, d, e]) => { %><tr><td><code>{<%= k %>}</code></td><td><%= d %></td><td><%= e %></td></tr><% }) %>
+      <% auto.forEach(([k, d, e]) => { %><tr><td><%- include('campo', { k }) %></td><td><%= d %></td><td><%= e %></td></tr><% }) %>
     </table>
     <% if (p.lista) { %>
-    <p class="note" style="margin-top:12px"><b>Bloque que se repite:</b> <%= p.lista.descripcion %> No borre <code>{#<%= p.lista.nombre %>}</code> ni <code>{/<%= p.lista.nombre %>}</code>.</p>
-    <table class="no-buscador">
+    <p class="pl-grupo">Bloque que se repite <small><%= p.lista.descripcion %> No borre <code>{#<%= p.lista.nombre %>}</code> ni <code>{/<%= p.lista.nombre %>}</code>.</small></p>
+    <table class="no-buscador pl-tabla">
       <tr><th>Campo</th><th>Qué contiene</th><th>Ejemplo</th></tr>
-      <% p.lista.campos.forEach(([k, d, e]) => { %><tr><td><code>{<%= k %>}</code></td><td><%= d %></td><td><%= e %></td></tr><% }) %>
+      <% p.lista.campos.forEach(([k, d, e]) => { %><tr><td><%- include('campo', { k }) %></td><td><%= d %></td><td><%= e %></td></tr><% }) %>
     </table>
     <% } %>
+    <p class="pl-grupo">De la inmobiliaria <small>Se cambian arriba, en <a href="#datos-inmobiliaria">Datos de la inmobiliaria</a>.</small></p>
+    <table class="no-buscador pl-tabla">
+      <tr><th>Campo</th><th>Qué contiene</th><th>Valor actual</th></tr>
+      <% deInm.forEach(([k, d]) => { %><tr><td><%- include('campo', { k }) %></td><td><%= d %></td><td><%= p.actuales[k] %></td></tr><% }) %>
+    </table>
   </details>
 </section>
 <% }) %>
+<script>
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('button.copiar'); if (!b) return;
+  var t = b.getAttribute('data-c');
+  var listo = function () { b.textContent = 'Copiado'; b.classList.add('ok'); setTimeout(function () { b.textContent = 'Copiar'; b.classList.remove('ok'); }, 1400); };
+  var viejo = function () { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { if (document.execCommand('copy')) listo(); } catch (x) {} a.remove(); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(listo, viejo); else viejo();
+});
+</script>
 <%- include('../partials/footer') %>

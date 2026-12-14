@@ -432,3 +432,18 @@ table.matriz tr.totales td{background:#f9fafb;font-weight:650;border-top:1px sol
 .pl-campos table{margin-top:10px;box-shadow:none;}
 .pl-campos td,.pl-campos th{font-size:13px;padding:8px 10px;}
 @media (max-width:700px){.plantilla{padding:16px;}.pl-cab{flex-direction:column;}.pl-campos table{display:block;overflow-x:auto;}}
+
+/* Plantillas: datos de la inmobiliaria y campos */
+.plantilla .pl-form{max-width:none;padding:0;border:0;box-shadow:none;background:transparent;margin-top:18px;}
+.pl-grupo{margin:18px 0 6px;font-weight:600;font-size:14px;}
+.pl-grupo small{display:block;font-weight:400;color:var(--text-2);font-size:12.5px;margin-top:2px;}
+.pl-tabla td{vertical-align:middle;}
+.campo{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;}
+button.copiar{font:inherit;font-size:11.5px;padding:2px 8px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text-2);cursor:pointer;}
+button.copiar:hover{border-color:var(--primary);color:var(--text);}
+button.copiar.ok{background:var(--ok-bg, #e6f4ea);border-color:#8bc79a;color:#1e6b34;}
+@media (max-width:640px){
+  .pl-tabla .campo{flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;}
+  .pl-tabla code{word-break:break-all;}
+  .pl-tabla th,.pl-tabla td{padding:8px 6px;font-size:12.5px;}
+}

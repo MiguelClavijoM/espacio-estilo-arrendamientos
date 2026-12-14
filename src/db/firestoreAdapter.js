@@ -112,6 +112,7 @@ module.exports = {
       servicios: makeRepo('servicios'),
       prediales: makeRepo('prediales'),
       usuarios: makeRepo('usuarios'),
+      configuracion: makeRepo('configuracion'),
     };
   },
 };

@@ -38,6 +38,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/', require('./routes/auth'));
 app.use(requiereSesion);
+// Datos de la inmobiliaria editables (Plantillas → Datos de la inmobiliaria); se releen como mucho cada minuto.
+const empresaSvc = require('./services/empresa');
+app.use((req, res, next) => { empresaSvc.cargar().then(() => next(), next); });
 app.use('/', require('./routes'));
 
 // Manejador de errores básico (captura rechazos de promesas de las rutas async).
@@ -57,6 +60,7 @@ async function start() {
     }
   }
   await require('./services/repo').numerarExistentes();
+  await empresaSvc.cargar(true);
   app.listen(PORT, () => {
     console.log(`Prototipo ESPACIO & ESTILO INMOBILIARIA corriendo en http://localhost:${PORT}`);
     console.log(`Motor de datos activo: ${store.name} (DB_DRIVER=${process.env.DB_DRIVER || 'mock'})`);

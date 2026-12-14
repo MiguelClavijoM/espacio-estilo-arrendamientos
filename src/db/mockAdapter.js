@@ -21,6 +21,7 @@ const collections = {
   servicios: new Map(),
   prediales: new Map(),
   usuarios: new Map(),
+  configuracion: new Map(),
 };
 
 function seedIfEmpty() {
@@ -108,5 +109,6 @@ module.exports = {
     servicios: makeRepo('servicios'),
     prediales: makeRepo('prediales'),
     usuarios: makeRepo('usuarios'),
+    configuracion: makeRepo('configuracion'),
   },
 };

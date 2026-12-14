@@ -304,9 +304,14 @@ const subirDocx = multer({
 router.get('/plantillas', h(async (req, res) => {
   const lista = await Promise.all(Object.entries(plantillas.CATALOGO).map(async ([clave, p]) => {
     const propia = await plantillas.leer(clave);
-    return { clave, ...p, propia: propia ? { fecha: propia.fecha, original: propia.original, desconocidos: plantillas.camposDesconocidos(clave, propia.buf) } : null };
+    return { clave, ...p, actuales: documentos.valoresInmobiliaria(clave), propia: propia ? { fecha: propia.fecha, original: propia.original, desconocidos: plantillas.camposDesconocidos(clave, propia.buf) } : null };
   }));
-  res.render('plantillas/list', { lista, ok: req.query.ok || '', error: req.query.error || '' });
+  const empresaSvc = require('../services/empresa');
+  res.render('plantillas/list', {
+    lista, deInmobiliaria: documentos.DE_LA_INMOBILIARIA,
+    empresaCampos: empresaSvc.CAMPOS, empresaValores: empresaSvc.valores(), empresaDefecto: empresaSvc.porDefecto(),
+    ok: req.query.ok || '', error: req.query.error || '',
+  });
 }));
 // Plantilla base: el documento original con {campos} en lugar de los datos, listo para editar en Word.
 router.get('/plantillas/:clave/base', h(async (req, res, next) => {
@@ -325,6 +330,11 @@ router.get('/plantillas/:clave/actual', h(async (req, res) => {
   const propia = await plantillas.leer(req.params.clave);
   if (!propia) return res.redirect('/plantillas');
   docxHeaders(res, `Plantilla_${req.params.clave}_actual.docx`).send(propia.buf);
+}));
+// Datos de la inmobiliaria (nombre, NIT, representante, teléfonos…) que usan todos los documentos.
+router.post('/plantillas/empresa', h(async (req, res) => {
+  await require('../services/empresa').guardar(req.body);
+  res.redirect('/plantillas?ok=' + encodeURIComponent('Datos de la inmobiliaria guardados. Ya se usan en todos los documentos.') + '#datos-inmobiliaria');
 }));
 router.post('/plantillas/:clave', (req, res, next) => subirDocx.single('archivo')(req, res, err => {
   if (err) return res.redirect('/plantillas?error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'El archivo pesa más de 5 MB.' : 'No se pudo recibir el archivo.'));

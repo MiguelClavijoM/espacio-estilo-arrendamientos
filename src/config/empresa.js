@@ -1,6 +1,8 @@
 // Datos de la empresa (tomados del RUT). Los datos de contacto comerciales van aquí;
 // los datos personales del titular (NIT/cédula, representante, correo) se leen de
 // src/config/empresa.privada.json, que NO se sube a GitHub (ver .gitignore).
+// Son los valores por defecto: la inmobiliaria puede cambiarlos en Plantillas → Datos de la inmobiliaria
+// (se guardan en la base de datos, ver services/empresa.js).
 const fs = require('fs');
 const path = require('path');
 
@@ -11,6 +13,7 @@ try {
 
 module.exports = {
   nombre: 'ESPACIO & ESTILO INMOBILIARIA',
+  nombre_carta: 'Espacio & Estilo Inmobiliaria', // como firma en las cartas
   actividad: 'Actividades inmobiliarias realizadas con bienes propios o arrendados (CIIU 6810)',
   direccion: 'Cra 13 # 17-39 Of. 01',
   ciudad: 'Armenia, Quindío',

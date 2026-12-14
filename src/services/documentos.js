@@ -245,7 +245,7 @@ async function cartaIncremento(inc) {
     canon_anterior: cop(inc.canon_anterior),
     canon_nuevo: cop(inc.canon_nuevo),
     canon_nuevo_letras: String(L.pesosEnLetras(inc.canon_nuevo)).replace(/\s*\(\$.*$/, '').toUpperCase(),
-    empresa_nombre: E.nombre ? 'Espacio & Estilo Inmobiliaria' : '',
+    empresa_nombre: E.nombre_carta || E.nombre || '',
     empresa_telefono: String(E.telefono || '').replace(/\D/g, ''),
     representante: v(E.representante),
     representante_cedula: v(E.cedula),
@@ -286,4 +286,14 @@ function camposValidos(clave) {
   return s;
 }
 
-module.exports = { DOCS, contratoArrendamiento, contratoAdministracion, cartaIncremento, paraVista, paraWord, base, ejemplo, camposValidos };
+// Campos que salen de «Datos de la inmobiliaria» (los demás vienen del contrato, persona o incremento).
+const DE_LA_INMOBILIARIA = new Set(CAMPOS_EMPRESA.map(c => c[0]).concat(['ciudad']));
+// Valor actual de esos campos, para mostrarlo en Plantillas.
+function valoresInmobiliaria(clave) {
+  const f = clave === 'carta-incremento'
+    ? { ...camposEmpresa(), ciudad: String(E.ciudad || '').split(',')[0].trim(), empresa_nombre: E.nombre_carta || E.nombre || '', empresa_telefono: String(E.telefono || '').replace(/\D/g, ''), representante_expedicion: v(E.cedula_expedicion) }
+    : camposEmpresa();
+  return f;
+}
+
+module.exports = { DE_LA_INMOBILIARIA, valoresInmobiliaria, DOCS, contratoArrendamiento, contratoAdministracion, cartaIncremento, paraVista, paraWord, base, ejemplo, camposValidos };
