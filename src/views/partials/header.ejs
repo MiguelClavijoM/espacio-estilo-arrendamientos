@@ -13,19 +13,25 @@
     ['/prediales', 'Prediales', '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>'],
     ['/plantillas', 'Plantillas', '<path d="M4 4h10l6 6v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M14 4v6h6"/><path d="m8 16 5-5 2 2-5 5H8z"/>'],
   ];
+  // SUPERUSUARIO sin inmobiliaria abierta: solo el panel de la plataforma.
+  const _plataforma = !!(usuario && usuario.plataforma && !usuario.soporte);
+  if (_plataforma) _menu.splice(0, _menu.length, ['/plataforma', 'Inmobiliarias', '<path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M9 21v-5h6v5"/><path d="M9 10h.01M15 10h.01"/>']);
+  const _logo = typeof logo === 'string' && logo && !_plataforma ? logo : null;
+  const _nombreMarca = _plataforma ? 'Plataforma' : (empresa.nombre || 'Inmobiliaria');
+  const _marca = _logo ? `<img src="${_logo}" alt="${String(_nombreMarca).replace(/[<>&"]/g, '')}">` : `<span class="brand-txt">${String(_nombreMarca).replace(/[<>&"]/g, '')}</span>`;
   const _activo = href => href === '/' ? _ruta === '/' : (_ruta === href || _ruta.startsWith(href + '/'));
 %><!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ESPACIO & ESTILO INMOBILIARIA — Prototipo</title>
+  <title><%= _plataforma ? 'Plataforma' : empresa.nombre %> — Gestión de arrendamientos</title>
   <link rel="icon" type="image/png" href="/img/logo.png">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <aside class="sidebar" id="menu-nav" aria-label="Menú principal">
-    <a class="brand" href="/"><img src="/img/logo.png" alt="Espacio &amp; Estilo Inmobiliaria"></a>
+    <a class="brand" href="<%= _plataforma ? '/plataforma' : '/' %>"><%- _marca %></a>
     <ul class="nav">
       <% _menu.forEach(m => { %>
       <li><a href="<%= m[0] %>"<%- _activo(m[0]) ? ' class="activo" aria-current="page"' : '' %>><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- m[2] %></svg><span><%= m[1] %></span></a></li>
@@ -43,6 +49,10 @@
   <div class="app-main">
     <header class="topbar">
       <button type="button" class="menu-btn" id="menu-btn" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-nav"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <a class="brand" href="/"><img src="/img/logo.png" alt="Espacio &amp; Estilo Inmobiliaria"></a>
+      <a class="brand" href="<%= _plataforma ? '/plataforma' : '/' %>"><%- _marca %></a>
     </header>
+    <% if (usuario && usuario.plataforma && usuario.soporte) { %>
+    <div class="banda-soporte"><span>Modo soporte: está viendo <b><%= usuario.soporteNombre || 'la inmobiliaria' %></b> como SUPERUSUARIO.</span>
+      <form method="POST" action="/plataforma/salir-soporte"><button class="btn btn-small" type="submit">Volver al panel</button></form></div>
+    <% } %>
     <main class="container">

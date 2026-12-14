@@ -1,5 +1,5 @@
     </main>
-    <footer class="footer"><%= empresa.nombre %> · <%= empresa.direccion %>, <%= empresa.ciudad %> · Tel. <%= empresa.telefono %><br>Prototipo funcional · Proyecto de Grado UNAD (TRL 5)</footer>
+    <footer class="footer"><%= [empresa.nombre, [empresa.direccion, empresa.ciudad].filter(Boolean).join(', '), empresa.telefono && 'Tel. ' + empresa.telefono].filter(Boolean).join(' · ') %><br>Prototipo funcional · Proyecto de Grado UNAD (TRL 5)</footer>
   </div>
 <script>
 // Campos de dinero (COP): puntos de miles automáticos al escribir.

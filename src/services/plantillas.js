@@ -9,15 +9,19 @@ const PizZip = require('pizzip');
 const Docxtemplater = require('docxtemplater');
 const store = require('../db/datastore');
 
+const ctx = require('./contexto');
 const usaStorage = () => store.name === 'firestore';
-const DIR = path.join(__dirname, '..', 'public', 'uploads', 'plantillas');
+// Cada inmobiliaria tiene sus plantillas; la principal conserva las rutas de antes.
+const principal = () => (ctx.inmobiliaria() || ctx.PRINCIPAL) === ctx.PRINCIPAL;
+const BASE_DIR = path.join(__dirname, '..', 'public', 'uploads', 'plantillas');
+const dir = () => (principal() ? BASE_DIR : path.join(BASE_DIR, 'inmobiliarias', ctx.inmobiliaria()));
 
 // Catálogo: los documentos descargables (contratos y cartas) con sus campos, ver services/documentos.js.
 const documentos = require('./documentos');
 const CATALOGO = documentos.DOCS;
 
 const existe = clave => Object.prototype.hasOwnProperty.call(CATALOGO, clave);
-const ruta = clave => 'plantillas/' + clave + '.docx';
+const ruta = clave => (principal() ? '' : 'inmobiliarias/' + ctx.inmobiliaria() + '/') + 'plantillas/' + clave + '.docx';
 
 function bucket() { return require('./fotos').bucket(); }
 
@@ -31,7 +35,7 @@ async function leer(clave) {
       const [[buf], [meta]] = await Promise.all([f.download(), f.getMetadata()]);
       return { buf, fecha: meta.updated || meta.timeCreated, original: (meta.metadata && meta.metadata.original) || '' };
     }
-    const archivo = path.join(DIR, clave + '.docx');
+    const archivo = path.join(dir(), clave + '.docx');
     if (!fs.existsSync(archivo)) return null;
     const meta = fs.existsSync(archivo + '.json') ? JSON.parse(fs.readFileSync(archivo + '.json', 'utf8')) : {};
     return { buf: fs.readFileSync(archivo), fecha: fs.statSync(archivo).mtime.toISOString(), original: meta.original || '' };
@@ -49,15 +53,15 @@ async function guardar(clave, buf, original) {
       metadata: { metadata: { original: String(original || '').slice(0, 200) } },
     });
   } else {
-    fs.mkdirSync(DIR, { recursive: true });
-    fs.writeFileSync(path.join(DIR, clave + '.docx'), buf);
-    fs.writeFileSync(path.join(DIR, clave + '.docx.json'), JSON.stringify({ original }));
+    fs.mkdirSync(dir(), { recursive: true });
+    fs.writeFileSync(path.join(dir(), clave + '.docx'), buf);
+    fs.writeFileSync(path.join(dir(), clave + '.docx.json'), JSON.stringify({ original }));
   }
 }
 
 async function restaurar(clave) {
   if (usaStorage()) await bucket().file(ruta(clave)).delete({ ignoreNotFound: true });
-  else ['', '.json'].forEach(x => fs.rmSync(path.join(DIR, clave + '.docx' + x), { force: true }));
+  else ['', '.json'].forEach(x => fs.rmSync(path.join(dir(), clave + '.docx' + x), { force: true }));
 }
 
 // El encabezado y el pie que arma html-to-docx usan el espacio de nombres de Word sin prefijo

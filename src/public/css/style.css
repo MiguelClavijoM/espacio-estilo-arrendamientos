@@ -447,3 +447,20 @@ button.copiar.ok{background:var(--ok-bg, #e6f4ea);border-color:#8bc79a;color:#1e
   .pl-tabla code{word-break:break-all;}
   .pl-tabla th,.pl-tabla td{padding:8px 6px;font-size:12.5px;}
 }
+
+/* Multi-inmobiliaria: marca sin logo, banda de soporte y panel de plataforma */
+.brand-txt{display:block;color:var(--gold);font-weight:700;font-size:15px;letter-spacing:.02em;line-height:1.25;padding:6px 4px;}
+.topbar .brand-txt{color:var(--gold);padding:0;font-size:14px;}
+.banda-soporte{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#e8f0fe;border-bottom:1px solid #b9cdf5;color:#1d3f7a;padding:10px 24px;font-size:14px;}
+.banda-soporte form{margin:0;}
+.pl-nueva summary{cursor:pointer;list-style:none;}
+.pl-nueva summary::-webkit-details-marker{display:none;}
+.pl-nueva summary h2{display:inline;margin:0;font-size:17px;font-weight:600;}
+.pl-nueva summary::after{content:' ▸';color:var(--text-2);}
+.pl-nueva[open] summary::after{content:' ▾';}
+.pl-logo{display:flex;gap:18px;align-items:center;margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);}
+.pl-logo-img{width:120px;height:80px;display:flex;align-items:center;justify-content:center;background:#fafafa;border-radius:6px;flex:none;}
+.pl-logo-img img{max-width:110px;max-height:72px;}
+.pl-logo-img span{color:var(--muted);font-size:12px;}
+.acc-pl{display:flex;flex-direction:column;gap:6px;align-items:stretch;}
+.acc-pl .btn{width:100%;}

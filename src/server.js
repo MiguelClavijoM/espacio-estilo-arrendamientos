@@ -10,7 +10,8 @@ const store = require('./db/datastore');
 const app = express();
 const PORT = process.env.PORT || 4000;
 
-app.locals.empresa = require('./config/empresa');
+// Datos de la inmobiliaria de la petición en curso (ver services/empresa.js).
+app.locals.empresa = require('./services/empresa').E;
 // Formato único de dinero (COP): $1.500.000. Acepta números o texto (datos guardados como texto).
 app.locals.cop = n => '$' + (Math.round(Number(String(n == null ? 0 : n).replace(/[^\d.-]/g, '')) || 0)).toLocaleString('es-CO');
 app.set('view engine', 'ejs');
@@ -38,9 +39,38 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/', require('./routes/auth'));
 app.use(requiereSesion);
-// Datos de la inmobiliaria editables (Plantillas → Datos de la inmobiliaria); se releen como mucho cada minuto.
+
+// ---- Multi-inmobiliaria ----
+const ctx = require('./services/contexto');
 const empresaSvc = require('./services/empresa');
-app.use((req, res, next) => { empresaSvc.cargar().then(() => next(), next); });
+const logoSvc = require('./services/logo');
+const inmobiliariasSvc = require('./services/inmobiliarias');
+// SUPERUSUARIO: sin inmobiliaria abierta solo ve el panel de la plataforma; los demás no entran a él.
+app.use((req, res, next) => {
+  const s = req.session;
+  const enPanel = req.path === '/plataforma' || req.path.startsWith('/plataforma/');
+  if (s.plataforma && !s.soporte && !enPanel) return res.redirect('/plataforma');
+  if (!s.plataforma && enPanel) return res.status(403).send('No autorizado');
+  next();
+});
+// Cada petición corre dentro de su inmobiliaria: los repositorios, los datos, el logo y las plantillas son los suyos.
+app.use((req, res, next) => {
+  const inm = ctx.deSesion(req.session);
+  if (!inm) { res.locals.logo = null; return next(); }
+  ctx.correr(inm, async () => {
+    try {
+      if (!req.session.plataforma && await inmobiliariasSvc.estado(inm) !== 'activa') {
+        req.session = null;
+        return res.redirect('/login?suspendida=1');
+      }
+      await Promise.all([empresaSvc.cargar(), logoSvc.cargar()]);
+      res.locals.logo = logoSvc.url();
+      next();
+    } catch (e) { next(e); }
+  });
+});
+app.get('/logo', (req, res, next) => logoSvc.enviar(req, res).catch(next));
+app.use('/plataforma', require('./routes/plataforma'));
 app.use('/', require('./routes'));
 
 // Manejador de errores básico (captura rechazos de promesas de las rutas async).
@@ -59,8 +89,17 @@ async function start() {
       console.log('[demo] Usuario de prueba: admin / Demo-2026-ee (solo modo mock).');
     }
   }
-  await require('./services/repo').numerarExistentes();
-  await empresaSvc.cargar(true);
+  if (store.name.startsWith('mock')) {
+    const auth = require('./services/auth');
+    if (!(await auth.todos()).some(u => u.rol === 'plataforma')) {
+      await auth.crearUsuario({ usuario: 'super', nombre: 'Superusuario (demo)', clave: 'Super-2026-ee', rol: 'plataforma' });
+      console.log('[demo] SUPERUSUARIO de prueba: super / Super-2026-ee (solo modo mock).');
+    }
+  }
+  // Numeración legible de registros sin número, dentro de cada inmobiliaria.
+  for (const inm of await require('./services/inmobiliarias').ids()) {
+    await ctx.correr(inm, () => require('./services/repo').numerarExistentes());
+  }
   app.listen(PORT, () => {
     console.log(`Prototipo ESPACIO & ESTILO INMOBILIARIA corriendo en http://localhost:${PORT}`);
     console.log(`Motor de datos activo: ${store.name} (DB_DRIVER=${process.env.DB_DRIVER || 'mock'})`);

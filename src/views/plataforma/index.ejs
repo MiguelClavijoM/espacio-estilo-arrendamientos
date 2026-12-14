@@ -1,0 +1,61 @@
+<%- include('../partials/header') %>
+<div class="toolbar"><h1>Inmobiliarias</h1><a class="btn" href="#nueva" onclick="document.getElementById('nueva').open=true">+ Nueva inmobiliaria</a></div>
+<p class="note">Panel del SUPERUSUARIO. Cada inmobiliaria ve solo sus propios datos, plantillas y logo. «Entrar como soporte» abre la inmobiliaria para ayudarle; queda registrado en la auditoría.</p>
+
+<% if (ok) { %><div class="alerta alerta-ok"><%= ok %></div><% } %>
+<% if (error) { %><div class="alerta alerta-error"><%= error %></div><% } %>
+
+<table class="no-buscador">
+  <tr><th>Inmobiliaria</th><th>Estado</th><th>Administrador</th><th>Contratos</th><th>Inmuebles</th><th>Creada</th><th class="actions">Acciones</th></tr>
+  <% lista.forEach(i => { %>
+  <tr>
+    <td><b><%= i.nombre || '(sin nombre)' %></b><% if (i.principal) { %> <span class="badge badge-gris">Principal</span><% } %><% if (i.nit || i.ciudad) { %><br><small class="note"><%= [i.nit && 'NIT ' + i.nit, i.ciudad].filter(Boolean).join(' · ') %></small><% } %></td>
+    <td><% if (i.estado === 'suspendida') { %><span class="badge badge-danger">Suspendida</span><% } else { %><span class="badge badge-ok">Activa</span><% } %></td>
+    <td><%= i.admins.length ? i.admins.join(', ') : '—' %></td>
+    <td><%= i.contratos %></td>
+    <td><%= i.inmuebles %></td>
+    <td class="nw"><%= i.creado ? String(i.creado).slice(0, 10) : '—' %></td>
+    <td class="actions"><div class="acc-pl">
+      <form class="inline" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/soporte"><button class="btn btn-small" type="submit">Entrar como soporte</button></form>
+      <% if (!i.principal) { %>
+        <% if (i.estado === 'suspendida') { %>
+        <form class="inline" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/estado"><input type="hidden" name="estado" value="activa"><button class="btn btn-small btn-ok" type="submit">Activar</button></form>
+        <% } else { %>
+        <form class="inline" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/estado" onsubmit="return confirm('¿Suspender «<%= String(i.nombre).replace(/[\'"\\]/g, '') %>»? Sus usuarios no podrán entrar hasta que la active de nuevo. Los datos no se borran.');"><input type="hidden" name="estado" value="suspendida"><button class="btn btn-small btn-danger" type="submit">Suspender</button></form>
+        <% } %>
+      <% } %>
+    </div></td>
+  </tr>
+  <% }) %>
+</table>
+
+<details class="plantilla pl-nueva" id="nueva"<%= typeof abrirForm !== 'undefined' && abrirForm ? ' open' : '' %>>
+  <summary><h2>Nueva inmobiliaria</h2></summary>
+  <form method="POST" action="/plataforma/inmobiliarias" class="form-grid pl-form">
+    <p class="form-sub">Datos de la inmobiliaria</p>
+    <div><label>Nombre</label><input name="nombre" value="<%= form.nombre || '' %>" required minlength="3"></div>
+    <div><label>NIT</label><input name="nit" value="<%= form.nit || '' %>"></div>
+    <div><label>Ciudad</label><input name="ciudad" value="<%= form.ciudad || '' %>" placeholder="Ej.: Pereira, Risaralda"></div>
+    <div><label>Dirección</label><input name="direccion" value="<%= form.direccion || '' %>"></div>
+    <div><label>Teléfono</label><input name="telefono" value="<%= form.telefono || '' %>"></div>
+    <div><label>Correo</label><input name="correo" type="email" value="<%= form.correo || '' %>"></div>
+    <div><label>Representante legal</label><input name="representante" value="<%= form.representante || '' %>"></div>
+    <p class="form-sub">Primer usuario administrador</p>
+    <div><label>Nombre</label><input name="admin_nombre" value="<%= form.admin_nombre || '' %>" required></div>
+    <div><label><%= firebase ? 'Correo (con este entra)' : 'Usuario' %></label><input name="admin_usuario" value="<%= form.admin_usuario || '' %>" required minlength="3" <%- firebase ? 'type="email"' : 'autocapitalize="off"' %>></div>
+    <div><label>Contraseña temporal</label><input name="admin_clave" type="password" minlength="10" autocomplete="new-password" <%= firebase ? '' : 'required' %>><div class="hint">Mínimo 10 caracteres. Entréguela al administrador para su primer ingreso.<%= firebase ? ' Si el correo ya tiene cuenta, se deja vacía y conserva su contraseña.' : '' %></div></div>
+    <div class="form-acciones"><span class="note" style="margin:0">Después podrá completar sus datos, logo y plantillas entrando como soporte.</span><button class="btn" type="submit">Crear inmobiliaria</button></div>
+  </form>
+</details>
+
+<h2 style="margin-top:28px;font-size:17px">Auditoría</h2>
+<% if (!auditoria.length) { %><p class="note">Aún no hay movimientos.</p><% } else { %>
+<table class="no-buscador">
+  <tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Inmobiliaria</th><th>Detalle</th></tr>
+  <% auditoria.forEach(a => { %>
+  <tr><td class="nw"><%= String(a.fecha).slice(0, 16).replace('T', ' ') %></td><td><%= a.usuario %></td><td><%= a.accion %></td><td><%= nombres[a.inmobiliaria_id] || a.inmobiliaria_id %></td><td><%= a.detalle %></td></tr>
+  <% }) %>
+</table>
+<p class="note">Hora UTC.</p>
+<% } %>
+<%- include('../partials/footer') %>

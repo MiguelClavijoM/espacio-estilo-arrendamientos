@@ -8,7 +8,8 @@
     "start:mock": "cross-env DB_DRIVER=mock node src/server.js",
     "start:firestore": "cross-env DB_DRIVER=firestore node src/server.js",
     "crear-admin": "cross-env DB_DRIVER=firestore node scripts/crear-admin.js",
-    "crear-admin:mock": "cross-env DB_DRIVER=mock node scripts/crear-admin.js"
+    "crear-admin:mock": "cross-env DB_DRIVER=mock node scripts/crear-admin.js",
+    "superusuario": "cross-env DB_DRIVER=firestore node scripts/superusuario.js"
   },
   "dependencies": {
     "body-parser": "^1.20.3",

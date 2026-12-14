@@ -57,6 +57,8 @@ El menú principal tiene diez secciones:
 
    (Este usuario solo existe en modo demostración. Los datos viven en memoria y se reinician al cerrar el servidor.)
 
+   Para ver el panel de varias inmobiliarias, entre como SUPERUSUARIO: usuario `super`, contraseña `Super-2026-ee`.
+
 **Recorrido sugerido (5 minutos):**
 1. Ver el **tablero** con sus tres alertas.
 2. Entrar a **Cánones / Mora → Nuevo** y registrar un pago con fecha posterior al día pactado: el sistema calcula los días de mora y lo marca "En mora".
@@ -93,6 +95,9 @@ Las credenciales del proyecto de los estudiantes **no** se incluyen en el reposi
      ```
 
 4. Sin configuración web de Firebase, el acceso usa el login local. Para crear o restablecer el usuario administrador: `npm run crear-admin`.
+5. Para crear el SUPERUSUARIO (dueño de la plataforma, administra las inmobiliarias en `/plataforma`): `npm run superusuario`. Con Firebase Authentication el usuario es un correo; si ya tiene cuenta en Firebase se enlaza.
+
+**Varias inmobiliarias.** Cada registro guarda `inmobiliaria_id`; los que no lo tienen son de la inmobiliaria principal (Espacio & Estilo), así los datos existentes no se migran. El SUPERUSUARIO crea inmobiliarias con su primer administrador, las suspende o activa, y puede «Entrar como soporte» (queda en la colección `auditoria`). Cada inmobiliaria tiene sus propios datos (colección `configuracion`), logo y plantillas.
 
 Variables de entorno opcionales: `SESSION_SECRET` (firma de la cookie de sesión), `MORA_TASA_MENSUAL` (tasa de interés de mora, 1,5 por defecto), `SEED_DATOS=si` (carga datos de ejemplo en Firestore) y `STORAGE_BUCKET` (almacenamiento de fotos).
 
@@ -118,6 +123,7 @@ Los datos personales de la empresa (`src/config/empresa.privada.json`) y la conf
 │   ├── views/                   # Plantillas EJS de cada módulo y de los documentos
 │   └── public/                  # Estilos e imágenes
 ├── scripts/crear-admin.js       # Crea o restablece el usuario administrador
+├── scripts/superusuario.js      # Crea el SUPERUSUARIO de la plataforma
 ├── apphosting.yaml              # Configuración de Firebase App Hosting
 ├── package.json
 └── .gitignore

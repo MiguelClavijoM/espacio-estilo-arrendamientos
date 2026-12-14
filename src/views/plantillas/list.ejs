@@ -14,6 +14,17 @@
       <p class="note">Se usan en todos los contratos y cartas (campos como <code>{representante}</code> o <code>{empresa_telefono}</code>). Cámbielos aquí, no en el archivo de Word. Si deja una casilla vacía, vuelve al valor original.</p>
     </div>
   </div>
+  <div class="pl-logo">
+    <div class="pl-logo-img"><% if (logo) { %><img src="<%= logo %>" alt="Logo"><% } else { %><span>Sin logo</span><% } %></div>
+    <div>
+      <b>Logo</b><br><small class="note">Sale en el membrete de contratos y cartas, y en el menú. PNG o JPG, máximo 1 MB.</small>
+      <form class="pl-subir" method="POST" action="/plantillas/logo" enctype="multipart/form-data">
+        <input type="file" name="logo" accept="image/png,image/jpeg" required>
+        <button class="btn btn-small" type="submit">Subir logo</button>
+      </form>
+      <% if (logoPropio) { %><form method="POST" action="/plantillas/logo" enctype="multipart/form-data" onsubmit="return confirm('¿Quitar el logo propio?');"><input type="hidden" name="quitar" value="1"><button class="btn btn-sec btn-small" type="submit" style="margin-top:6px">Quitar logo</button></form><% } %>
+    </div>
+  </div>
   <form method="POST" action="/plantillas/empresa" class="form-grid pl-form">
     <% empresaCampos.forEach(([k, etiqueta, ayuda]) => { %>
     <div><label for="e_<%= k %>"><%= etiqueta %></label><input id="e_<%= k %>" name="<%= k %>" value="<%= empresaValores[k] %>" placeholder="<%= empresaDefecto[k] %>"><% if (ayuda) { %><div class="hint"><%= ayuda %></div><% } %></div>

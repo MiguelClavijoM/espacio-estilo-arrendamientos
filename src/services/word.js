@@ -1,12 +1,8 @@
 // Convierte las vistas HTML de los documentos (contratos, cartas) en un archivo Word (.docx) editable.
-const fs = require('fs');
-const path = require('path');
 const cheerio = require('cheerio');
 
-const LOGO = path.join(__dirname, '..', 'public', 'img', 'logo.png');
-function logoDataUri() {
-  try { return 'data:image/png;base64,' + fs.readFileSync(LOGO).toString('base64'); } catch (e) { return ''; }
-}
+// Logo de la inmobiliaria en curso (ver services/logo.js); vacío si no tiene.
+const logoDataUri = () => require('./logo').dataUri();
 const mm = n => Math.round(n * 56.7); // milímetros → twips
 
 async function htmlADocx(html, opciones = {}) {
@@ -17,6 +13,7 @@ async function htmlADocx(html, opciones = {}) {
   $('.no-print, .aviso, script, link, style, title, .marca').remove();
   $('img').each((_, el) => {
     const $i = $(el);
+    if (!logo) return $i.remove();
     $i.attr('src', logo);
     const alto = $i.closest('.pie').length ? 45 : 76; // px aprox.; el ancho se calcula solo
     $i.removeAttr('width').removeAttr('height').attr('style', 'height:' + alto + 'px');

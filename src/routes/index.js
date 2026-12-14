@@ -33,7 +33,14 @@ async function conFoto(req, datos, actual) {
 const word = require('../services/word');
 // Convierte a número los campos numéricos que llegan como texto desde los formularios.
 const numeros = (d, campos) => { const o = { ...d }; campos.forEach(k => { if (o[k] !== undefined && o[k] !== '') o[k] = Number(String(o[k]).replace(/[^\d.-]/g, '')) || 0; }); return o; };
-const h = fn => (req, res, next) => fn(req, res, next).catch(next);
+// Cada ruta corre dentro de la inmobiliaria de la sesión (se repite aquí porque algunos middlewares,
+// como multer, pueden perder el contexto asíncrono).
+const ctx = require('../services/contexto');
+const h = fn => (req, res, next) => {
+  const inm = ctx.deSesion(req.session);
+  if (!inm) return res.redirect('/plataforma');
+  return ctx.correr(inm, () => fn(req, res, next)).catch(next);
+};
 
 // ---------- Tablero / Dashboard ----------
 router.get('/', h(async (req, res) => {
@@ -308,7 +315,7 @@ router.get('/plantillas', h(async (req, res) => {
   }));
   const empresaSvc = require('../services/empresa');
   res.render('plantillas/list', {
-    lista, deInmobiliaria: documentos.DE_LA_INMOBILIARIA,
+    lista, deInmobiliaria: documentos.DE_LA_INMOBILIARIA, logoPropio: !!((require('../services/logo').actualCargado() || {}).propio),
     empresaCampos: empresaSvc.CAMPOS, empresaValores: empresaSvc.valores(), empresaDefecto: empresaSvc.porDefecto(),
     ok: req.query.ok || '', error: req.query.error || '',
   });
@@ -330,6 +337,23 @@ router.get('/plantillas/:clave/actual', h(async (req, res) => {
   const propia = await plantillas.leer(req.params.clave);
   if (!propia) return res.redirect('/plantillas');
   docxHeaders(res, `Plantilla_${req.params.clave}_actual.docx`).send(propia.buf);
+}));
+// Logo de la inmobiliaria: membrete de contratos y cartas, y menú del sistema.
+const subirLogo = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024 } });
+router.post('/plantillas/logo', (req, res, next) => subirLogo.single('logo')(req, res, err => {
+  if (err) return res.redirect('/plantillas?error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'El logo pesa más de 1 MB.' : 'No se pudo recibir el logo.') + '#datos-inmobiliaria');
+  next();
+}), h(async (req, res) => {
+  const logo = require('../services/logo');
+  if (req.body.quitar) {
+    await logo.quitar();
+    return res.redirect('/plantillas?ok=' + encodeURIComponent('Se quitó el logo propio.') + '#datos-inmobiliaria');
+  }
+  if (!req.file) return res.redirect('/plantillas?error=' + encodeURIComponent('Elija una imagen PNG o JPG.') + '#datos-inmobiliaria');
+  try { await logo.guardar(req.file.buffer, req.file.mimetype); } catch (e) {
+    return res.redirect('/plantillas?error=' + encodeURIComponent(e.message) + '#datos-inmobiliaria');
+  }
+  res.redirect('/plantillas?ok=' + encodeURIComponent('Logo guardado. Ya sale en los contratos y las cartas.') + '#datos-inmobiliaria');
 }));
 // Datos de la inmobiliaria (nombre, NIT, representante, teléfonos…) que usan todos los documentos.
 router.post('/plantillas/empresa', h(async (req, res) => {

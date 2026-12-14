@@ -113,6 +113,8 @@ module.exports = {
       prediales: makeRepo('prediales'),
       usuarios: makeRepo('usuarios'),
       configuracion: makeRepo('configuracion'),
+      inmobiliarias: makeRepo('inmobiliarias'),
+      auditoria: makeRepo('auditoria'),
     };
   },
 };

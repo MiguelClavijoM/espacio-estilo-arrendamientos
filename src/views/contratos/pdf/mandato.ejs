@@ -19,7 +19,7 @@
 <div class="aviso" style="background:#fdf2e0;border-color:#f1d39b;">La inmobiliaria subió una plantilla propia para este contrato: <a href="?formato=word">descárguela en Word</a> para usarla. Esta vista muestra el diseño original.</div>
 <% } %>
 <table class="hoja">
-<thead><tr><td><div class="enc-logo"><img src="/img/logo.png" alt="Espacio &amp; Estilo"></div></td></tr></thead>
+<thead><tr><td><div class="enc-logo"><% if (logo) { %><img src="<%= logo %>" alt=""><% } %></div></td></tr></thead>
 <tfoot><tr><td>&nbsp;</td></tr></tfoot>
 <tbody><tr><td>
 

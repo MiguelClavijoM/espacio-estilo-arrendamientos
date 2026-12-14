@@ -1,14 +1,30 @@
 const store = require('../db/datastore');
+const ctx = require('./contexto');
 
-const propietarios = store.repos.propietarios;
-const arrendatarios = store.repos.arrendatarios;
-const inmuebles = store.repos.inmuebles;
-const contratos = store.repos.contratos;
-const pagos = store.repos.pagos;
-const incrementos = store.repos.incrementos;
-const mantenimientos = store.repos.mantenimientos;
-const servicios = store.repos.servicios;
-const prediales = store.repos.prediales;
+// ---- Separación por inmobiliaria ----
+// Cada repositorio solo ve, crea y modifica registros de la inmobiliaria de la petición en curso.
+// Sin inmobiliaria en curso se rechaza la operación (evita mezclar datos por error).
+function porInmobiliaria(base, nombre) {
+  const actual = () => {
+    const inm = ctx.inmobiliaria();
+    if (!inm) throw new Error(`Operación sobre «${nombre}» sin inmobiliaria en curso.`);
+    return inm;
+  };
+  const propio = (r, inm) => !!r && ctx.deRegistro(r) === inm;
+  const sinMarca = data => { const d = { ...(data || {}) }; delete d.inmobiliaria_id; return d; };
+  return {
+    async all() { const inm = actual(); return (await base.all()).filter(r => propio(r, inm)); },
+    async find(id) { const inm = actual(); const r = await base.find(id); return propio(r, inm) ? r : null; },
+    async create(data) { const inm = actual(); return base.create({ ...sinMarca(data), inmobiliaria_id: inm }); },
+    async update(id, data) { const inm = actual(); if (propio(await base.find(id), inm)) await base.update(id, sinMarca(data)); },
+    async remove(id) { const inm = actual(); if (propio(await base.find(id), inm)) await base.remove(id); },
+  };
+}
+const COLECCIONES = ['propietarios', 'arrendatarios', 'inmuebles', 'contratos', 'pagos', 'incrementos', 'mantenimientos', 'servicios', 'prediales'];
+// Acceso sin filtro: solo para el panel del SUPERUSUARIO (conteos por inmobiliaria).
+const sinFiltro = Object.fromEntries(COLECCIONES.map(c => [c, store.repos[c]]));
+const [propietarios, arrendatarios, inmuebles, contratos, pagos, incrementos, mantenimientos, servicios, prediales] =
+  COLECCIONES.map(c => porInmobiliaria(store.repos[c], c));
 
 // ---- Consultas "enriquecidas" (equivalentes a los JOIN de SQL) ----
 // Firestore es una base de datos documental sin JOIN nativo; estas
@@ -235,6 +251,7 @@ async function crear(entidad, data) {
 
 // Asigna número a los registros existentes que aún no lo tienen
 // (se ejecuta al iniciar el servidor).
+// (se ejecuta al iniciar el servidor, dentro de cada inmobiliaria).
 async function numerarExistentes() {
   for (const entidad of Object.keys(REPOS)) {
     const todos = await REPOS[entidad].all();
@@ -287,6 +304,7 @@ async function aplicarIncremento(id) {
 }
 
 module.exports = {
+  sinFiltro, COLECCIONES,
   propietarios, arrendatarios, inmuebles, contratos, pagos, incrementos,
   inmueblesConPropietario, contratosDetallados, contratosArrendamiento, pagosDetallados, incrementosDetallados,
   mantenimientosDetallados, predialesDetallados, serviciosPorInmueble,

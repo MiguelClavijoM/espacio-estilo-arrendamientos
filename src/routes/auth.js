@@ -8,11 +8,20 @@ const router = express.Router();
 const usaFirebase = () => !!fb && store.name === 'firestore';
 const publico = () => (usaFirebase() ? { apiKey: fb.apiKey, authDomain: fb.authDomain, projectId: fb.projectId, appId: fb.appId } : null);
 
+// Mensaje si la inmobiliaria del usuario está suspendida o ya no existe (null si puede entrar).
+async function inmobiliariaBloqueada(u) {
+  if (u.rol === 'plataforma') return null;
+  const e = await require('../services/inmobiliarias').estado(u.inmobiliaria_id || 'principal');
+  if (e === 'suspendida') return 'El acceso de esta inmobiliaria está suspendido. Comuníquese con Soporte.';
+  if (e === 'no-existe') return 'Este usuario no tiene una inmobiliaria activa. Comuníquese con Soporte.';
+  return null;
+}
+
 const destinoSeguro = n => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/');
 
 router.get('/login', async (req, res) => {
   if (req.session && req.session.uid) return res.redirect('/');
-  res.render('login', { error: null, next: destinoSeguro(req.query.next), sinUsuarios: usaFirebase() ? false : !(await auth.hayUsuarios()), fb: publico() });
+  res.render('login', { error: req.query.suspendida ? 'El acceso de esta inmobiliaria está suspendido. Comuníquese con Soporte.' : null, next: destinoSeguro(req.query.next), sinUsuarios: usaFirebase() ? false : !(await auth.hayUsuarios()), fb: publico() });
 });
 
 router.post('/login', async (req, res, next) => {
@@ -27,9 +36,11 @@ router.post('/login', async (req, res, next) => {
       auth.fallo(ip);
       return res.status(401).render('login', { ...base, error: 'Usuario o contraseña incorrectos.', sinUsuarios: !(await auth.hayUsuarios()) });
     }
+    const bloqueo = await inmobiliariaBloqueada(u);
+    if (bloqueo) return res.status(403).render('login', { ...base, error: bloqueo });
     auth.exito(ip);
-    req.session = { uid: u.id, nombre: u.nombre, usuario: u.usuario, t: Date.now() };
-    res.redirect(destino);
+    req.session = auth.sesionDe(u);
+    res.redirect(u.rol === 'plataforma' ? '/plataforma' : destino);
   } catch (e) { next(e); }
 });
 
@@ -41,14 +52,23 @@ router.post('/login/firebase', express.json(), async (req, res) => {
   if (min) return res.status(429).json({ error: `Demasiados intentos. Intente de nuevo en ${min} minuto(s).` });
   try {
     const decoded = await require('firebase-admin').auth().verifyIdToken(String(req.body.idToken || ''), true);
-    if (!fb.adminUid || decoded.uid !== fb.adminUid) {
-      console.warn(`[auth] Acceso denegado. UID recibido: ${decoded.uid} (${decoded.email}) | UID configurado: ${fb.adminUid || '(vacío)'}`);
-      auth.fallo(ip);
-      return res.status(403).json({ error: 'Este usuario no tiene permisos de administrador.' });
+    // El administrador de siempre (adminUid) entra a la inmobiliaria principal; los demás, según su usuario registrado.
+    if (fb.adminUid && decoded.uid === fb.adminUid) {
+      auth.exito(ip);
+      req.session = { uid: decoded.uid, nombre: decoded.email || 'Administrador', usuario: decoded.email || decoded.uid, inm: 'principal', t: Date.now() };
+      return res.json({ ok: true, next: destinoSeguro(req.body.next) });
     }
+    const u = await auth.buscarPorFirebase(decoded.uid);
+    if (!u || u.activo === false) {
+      console.warn(`[auth] Acceso denegado. UID recibido: ${decoded.uid} (${decoded.email})`);
+      auth.fallo(ip);
+      return res.status(403).json({ error: 'Este usuario no tiene acceso al sistema.' });
+    }
+    const bloqueo = await inmobiliariaBloqueada(u);
+    if (bloqueo) return res.status(403).json({ error: bloqueo });
     auth.exito(ip);
-    req.session = { uid: decoded.uid, nombre: decoded.email || 'Administrador', usuario: decoded.email || decoded.uid, t: Date.now() };
-    res.json({ ok: true, next: destinoSeguro(req.body.next) });
+    req.session = auth.sesionDe(u, { nombre: u.nombre || decoded.email });
+    res.json({ ok: true, next: u.rol === 'plataforma' ? '/plataforma' : destinoSeguro(req.body.next) });
   } catch (e) {
     auth.fallo(ip);
     res.status(401).json({ error: 'No se pudo validar la sesión.' });

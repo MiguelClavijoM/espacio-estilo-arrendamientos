@@ -5,7 +5,7 @@
 //  - la plantilla base en Word (campos escritos como {campo}), que la inmobiliaria puede editar.
 const repo = require('./repo');
 const L = require('./letras');
-const E = require('../config/empresa');
+const E = require('./empresa').E;
 
 const v = x => (x === undefined || x === null || String(x).trim() === '') ? '________' : String(x);
 const sinPunto = x => v(x).replace(/\.\s*$/, '');

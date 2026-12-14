@@ -37,9 +37,9 @@
 <% } %>
 
 <div class="carta">
-  <img class="marca" src="/img/logo.png" alt="">
+  <% if (logo) { %><img class="marca" src="<%= logo %>" alt=""><% } %>
   <div class="cont">
-    <div class="logo"><img src="/img/logo.png" alt="<%= empresa.nombre %>"></div>
+    <div class="logo"><% if (logo) { %><img src="<%= logo %>" alt="<%= empresa.nombre %>"><% } %></div>
 
     <p class="izq" style="margin-top:10px;"><%= f.ciudad %>, <%= f.fecha_hoy %></p>
     <p class="izq" style="margin-top:18px;">Señor (a)<br>

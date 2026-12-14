@@ -22,6 +22,8 @@ const collections = {
   prediales: new Map(),
   usuarios: new Map(),
   configuracion: new Map(),
+  inmobiliarias: new Map(),
+  auditoria: new Map(),
 };
 
 function seedIfEmpty() {
@@ -110,5 +112,7 @@ module.exports = {
     prediales: makeRepo('prediales'),
     usuarios: makeRepo('usuarios'),
     configuracion: makeRepo('configuracion'),
+    inmobiliarias: makeRepo('inmobiliarias'),
+    auditoria: makeRepo('auditoria'),
   },
 };

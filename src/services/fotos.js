@@ -21,7 +21,8 @@ function bucket() {
   return admin.storage().bucket(nombre);
 }
 
-const nuevoNombre = f => Date.now() + '-' + Math.round(Math.random() * 1e6) + (path.extname(f.originalname).toLowerCase() || '.jpg');
+// Nombre difícil de adivinar (las fotos de una inmobiliaria no deben poder pedirse desde otra).
+const nuevoNombre = f => Date.now() + '-' + require('crypto').randomBytes(12).toString('hex') + (path.extname(f.originalname).toLowerCase() || '.jpg');
 
 // Guarda los archivos recibidos por multer (memoria) y devuelve los nombres.
 async function guardar(files, carpeta = 'inmuebles') {
