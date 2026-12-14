@@ -371,3 +371,41 @@ button.avatar-p{cursor:zoom-in;}
 button.avatar-p:hover{box-shadow:0 0 0 2px var(--gold);}
 .lb-persona img{max-width:min(90vw,520px);max-height:80vh;border-radius:var(--radius);}
 @media (max-width:700px){.persona{flex-direction:row-reverse;}.foto-persona{gap:14px;}.fp-circulo{width:72px;height:72px;}}
+
+/* Botones agrupados en la barra superior */
+.toolbar-btns{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* Consulta de cánones (matriz) */
+.filtros{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:16px 0 12px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+.filtros label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;}
+.filtros select{height:38px;min-width:120px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font:inherit;font-size:14px;text-transform:none;letter-spacing:0;font-weight:400;}
+.filtros select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--ring);}
+.filtros .btn{height:38px;}
+.leyenda{display:flex;flex-wrap:wrap;gap:18px;margin:4px 0 0;font-size:13px;color:var(--text-2);}
+.leyenda span{display:inline-flex;align-items:center;gap:7px;}
+.leyenda b{color:var(--muted);font-weight:600;}
+.cel-muestra{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--border);}
+table.matriz th.num,table.matriz td.num{text-align:right;white-space:nowrap;}
+table.matriz .fija{position:sticky;left:0;z-index:1;background:var(--surface);min-width:190px;}
+table.matriz th.fija{background:#f9fafb;}
+table.matriz td.fija .sub{display:block;font-size:12px;color:var(--muted);max-width:260px;white-space:normal;}
+table.matriz td.cel{padding:0;}
+table.matriz td.cel > a,table.matriz td.cel > .vacio{display:block;padding:12px 8px;font-size:13px;color:inherit;text-decoration:none;}
+table.matriz td.cel > a:hover{text-decoration:underline;}
+table.matriz .vacio{color:#c4c4c8;text-align:center;}
+.c-ok,table.matriz td.c-ok{background:var(--ok-bg);color:var(--ok);}
+.c-warn,table.matriz td.c-warn{background:var(--warn-bg);color:var(--warn);}
+.c-danger,table.matriz td.c-danger{background:var(--danger-bg);color:var(--danger);font-weight:600;}
+.c-gris,table.matriz td.c-gris{background:#f0f0f2;color:#a1a1aa;}
+table.matriz td.c-gris > a{text-align:center;}
+table.matriz tr:not(.detalle-fila):hover > td.cel{filter:brightness(.97);}
+table.matriz tr.totales td{background:#f9fafb;font-weight:650;border-top:1px solid var(--border);}
+.matriz-wrap{margin-top:14px;}
+@media (max-width:700px){
+  .filtros{display:grid;grid-template-columns:1fr 1fr;padding:12px;}
+  .filtros select{min-width:0;width:100%;font-size:16px;}
+  .filtros .btn{grid-column:1/-1;}
+  .matriz-wrap{overflow-x:auto !important;}
+  table.matriz .fija{min-width:140px;}
+}
+.txt-danger{color:var(--danger);}

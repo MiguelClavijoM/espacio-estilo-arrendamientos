@@ -33,7 +33,7 @@
   if (location.pathname === '/') return; // el tablero no lleva buscador
   const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   const plano = t => norm(t).replace(/[.,$\s]/g, ''); // para buscar cifras sin puntos ni $
-  const tablasBuscables = Array.from(document.querySelectorAll('main table'));
+  const tablasBuscables = Array.from(document.querySelectorAll('main table:not(.no-buscador)'));
   tablasBuscables.forEach(function (tabla, nTabla) {
     const claveFiltro = 'ee-filtros:' + location.pathname + ':' + nTabla;
     const todas = Array.from(tabla.rows);
@@ -167,7 +167,7 @@
   if (velo) velo.addEventListener('click', function () { menu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
   document.querySelectorAll('main table').forEach(function (t) {
-    if (t.classList.contains('sp-grid')) return;
+    if (t.classList.contains('sp-grid') || t.classList.contains('matriz')) return;
     const cab = Array.from(t.rows).find(function (tr) { return tr.querySelector('th'); });
     if (!cab) return;
     const titulos = Array.from(cab.cells).map(function (c) { const k = c.cloneNode(true); k.querySelectorAll('.flecha').forEach(function (f) { f.remove(); }); return k.textContent.trim(); });

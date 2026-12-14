@@ -1,0 +1,60 @@
+<%- include('../partials/header') %>
+<div class="toolbar">
+  <h1>Consulta de cánones</h1>
+  <div class="toolbar-btns">
+    <a class="btn btn-sec" href="/pagos">Volver a la lista</a>
+    <a class="btn" href="/pagos/consulta.csv?<%= qs %>">Exportar a Excel</a>
+  </div>
+</div>
+<p class="note">Elija qué mostrar en las filas y el rango de meses. Cada celda resume los pagos del periodo; «Sin registro» marca un canon que ya debía pagarse y no tiene pago registrado. «Recaudado» suma solo lo pagado; «Por cobrar», lo registrado como pendiente o en mora. Clic en una celda para ver sus pagos.</p>
+
+<form class="filtros" method="GET" action="/pagos/consulta">
+  <label>Filas<select name="filas"><% Object.entries(m.dimensiones).forEach(([k, t]) => { %><option value="<%= k %>" <%= m.op.filas === k ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+  <label>Año<select name="anio"><% m.anios.forEach(a => { %><option <%= m.op.anio === a ? 'selected' : '' %>><%= a %></option><% }) %></select></label>
+  <label>Desde<select name="desde"><% m.MESES.forEach((n, i) => { %><option value="<%= i + 1 %>" <%= m.op.desde === i + 1 ? 'selected' : '' %>><%= n %></option><% }) %></select></label>
+  <label>Hasta<select name="hasta"><% m.MESES.forEach((n, i) => { %><option value="<%= i + 1 %>" <%= m.op.hasta === i + 1 ? 'selected' : '' %>><%= n %></option><% }) %></select></label>
+  <label>Estado<select name="estado"><option value="">Todos</option><% m.estados.forEach(e => { %><option <%= m.op.estado === e ? 'selected' : '' %>><%= e %></option><% }) %></select></label>
+  <label>Pagos de<select name="parte"><% ['Arrendatario', 'Propietario', 'Todos'].forEach(t => { %><option <%= m.op.parte === t ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
+  <button class="btn" type="submit">Consultar</button>
+</form>
+
+<div class="leyenda">
+  <% [['Pagado', 'c-ok'], ['Pendiente', 'c-warn'], ['En mora', 'c-danger'], ['Sin registro', 'c-gris']].forEach(([e, k]) => { %>
+  <span><i class="cel-muestra <%= k %>"></i><%= e %> <b><%= m.conteo[e] %></b></span>
+  <% }) %>
+</div>
+
+<% const clase = e => ({ Pagado: 'c-ok', Pendiente: 'c-warn', 'En mora': 'c-danger', 'Sin registro': 'c-gris' })[e] || ''; %>
+<div class="tabla-scroll matriz-wrap">
+<table class="matriz no-buscador">
+  <tr>
+    <th class="fija"><%= m.dimensiones[m.op.filas] %></th>
+    <% m.meses.forEach(x => { %><th class="num"><%= x.nombre %></th><% }) %>
+    <th class="num">Recaudado</th><th class="num">Por cobrar</th>
+  </tr>
+  <% m.filas.forEach(r => { %>
+  <tr>
+    <td class="fija"><strong><%= r.etiqueta %></strong><% if (r.sub) { %><small class="sub"><%= r.sub %></small><% } %></td>
+    <% m.meses.forEach(x => { const c = r.celdas[x.periodo]; %>
+    <td class="num cel <%= clase(c.estado) %>" title="<%= c.estado ? x.nombre + ' ' + m.op.anio + ': ' + c.estado + (c.pagos ? ' (' + c.pagos + (c.pagos === 1 ? ' pago' : ' pagos') + ')' : '') : '' %>">
+      <% if (c.estado === 'Sin registro') { %><a href="/pagos/nuevo<%= m.op.filas === 'contrato' ? '?contrato_id=' + r.clave.slice(2) + '&periodo=' + x.periodo : '' %>" aria-label="Sin registro: registrar pago">—</a>
+      <% } else if (c.estado) { %><a href="/pagos?q=<%= encodeURIComponent(r.etiqueta + ' ' + x.periodo) %>"><%= cop(c.valor) %></a>
+      <% } else { %><span class="vacio">·</span><% } %>
+    </td>
+    <% }) %>
+    <td class="num"><strong><%= cop(r.recaudado) %></strong></td><td class="num<%= r.porCobrar ? ' txt-danger' : '' %>"><strong><%= cop(r.porCobrar) %></strong></td>
+  </tr>
+  <% }) %>
+  <% if (!m.filas.length) { %><tr><td colspan="<%= m.meses.length + 3 %>" class="empty">No hay datos para los filtros elegidos.</td></tr><% } %>
+  <tr class="totales">
+    <td class="fija">Total recaudado</td>
+    <% m.meses.forEach(x => { %><td class="num"><%= cop(m.totales[x.periodo]) %></td><% }) %>
+    <td class="num"><%= cop(m.recaudado) %></td><td class="num<%= m.porCobrar ? ' txt-danger' : '' %>"><%= cop(m.porCobrar) %></td>
+  </tr>
+</table>
+</div>
+<script>
+// Los filtros se aplican al cambiarlos (el botón queda para teclado / sin JavaScript).
+document.querySelectorAll('.filtros select').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
+</script>
+<%- include('../partials/footer') %>

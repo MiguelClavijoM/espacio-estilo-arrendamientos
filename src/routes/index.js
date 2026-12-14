@@ -229,6 +229,17 @@ router.get('/contratos/:id/pdf', h(async (req, res, next) => {
 router.get('/pagos', h(async (req, res) => {
   res.render('pagos/list', { items: await repo.pagosDetallados() });
 }));
+// Consulta dinámica: filas a elección × meses del año, con totales y exportación a Excel.
+const consulta = require('../services/consulta');
+router.get('/pagos/consulta', h(async (req, res) => {
+  res.render('pagos/consulta', { m: await consulta.matriz(req.query), qs: new URLSearchParams(req.query).toString() });
+}));
+router.get('/pagos/consulta.csv', h(async (req, res) => {
+  const m = await consulta.matriz(req.query);
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.set('Content-Disposition', `attachment; filename="consulta-canones-${m.op.anio}.csv"`);
+  res.send(consulta.csv(m, req.app.locals.cop));
+}));
 router.get('/pagos/nuevo', h(async (req, res) => {
   const contratos = await repo.contratosArrendamiento();
   // Desde el tablero (Próximos pagos) llega el contrato y el periodo para dejar el formulario prellenado.
