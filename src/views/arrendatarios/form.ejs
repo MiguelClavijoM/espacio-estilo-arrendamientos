@@ -1,6 +1,7 @@
 <%- include('../partials/header') %>
 <h1><%= item.id ? 'Editar arrendatario' : 'Nuevo arrendatario' %></h1>
-<form method="POST" action="<%= action %>" class="form-grid">
+<form method="POST" action="<%= action %>" class="form-grid" enctype="multipart/form-data">
+  <%- include('../partials/foto-persona') %>
   <div><label>Nombre</label><input name="nombre" value="<%= item.nombre || '' %>" required></div>
   <div><label>Documento</label><input name="documento" value="<%= item.documento || '' %>" required></div>
   <div><label>Ciudad de expedición del documento</label><input name="expedicion" value="<%= item.expedicion || '' %>" placeholder="Ej.: Ibagué"></div>

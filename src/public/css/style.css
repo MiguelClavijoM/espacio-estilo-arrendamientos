@@ -353,3 +353,21 @@ a.card-link:hover{border-color:var(--border-strong);box-shadow:var(--shadow-hove
 .prox{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;}
 .prox .nw{white-space:nowrap;}
 @media (max-width:700px){.prox{align-items:flex-end;}}
+
+/* Fotos de personas (propietarios y arrendatarios) */
+.foto-persona{display:flex;align-items:center;gap:20px;padding-bottom:18px;border-bottom:1px solid var(--line);}
+.fp-circulo{position:relative;flex:none;width:88px;height:88px;border-radius:50%;overflow:hidden;background:#f0f0f2;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;}
+.fp-circulo::before{content:attr(data-ini);font-size:28px;font-weight:600;color:var(--muted);}
+.fp-circulo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.fp-acciones{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.form-grid label.fp-titulo{margin:0;}
+.fp-botones{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+.form-grid label.fp-quitar{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:400;color:var(--text-2);cursor:pointer;}
+.persona{display:inline-flex;align-items:center;gap:10px;}
+.avatar-p{flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:#f0f0f2;color:var(--muted);font-size:12px;font-weight:600;border:1px solid var(--border);padding:0;}
+.avatar-p::before{content:attr(data-ini);}
+.avatar-p img{width:100%;height:100%;object-fit:cover;display:block;}
+button.avatar-p{cursor:zoom-in;}
+button.avatar-p:hover{box-shadow:0 0 0 2px var(--gold);}
+.lb-persona img{max-width:min(90vw,520px);max-height:80vh;border-radius:var(--radius);}
+@media (max-width:700px){.persona{flex-direction:row-reverse;}.foto-persona{gap:14px;}.fp-circulo{width:72px;height:72px;}}

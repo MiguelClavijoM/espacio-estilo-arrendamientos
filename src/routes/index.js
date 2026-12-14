@@ -13,7 +13,21 @@ const upload = multer({
   fileFilter: (req, file, cb) => cb(null, /^image\//.test(file.mimetype)),
   limits: { fileSize: 2 * 1024 * 1024 },
 });
-router.get('/uploads/inmuebles/:archivo', fotos.enviar);
+router.get('/uploads/:carpeta(inmuebles|personas)/:archivo', fotos.enviar);
+
+// Foto de una persona (propietario o arrendatario): una sola por registro.
+// Si llega una nueva reemplaza a la anterior; «quitar_foto» la elimina.
+async function conFoto(req, datos, actual) {
+  const { quitar_foto, ...resto } = datos;
+  const anterior = actual && actual.foto;
+  if (req.file) {
+    const [nombre] = await fotos.guardar([req.file], 'personas');
+    if (anterior) await fotos.eliminar(anterior, 'personas');
+    return { ...resto, foto: nombre };
+  }
+  if (quitar_foto && anterior) { await fotos.eliminar(anterior, 'personas'); return { ...resto, foto: '' }; }
+  return resto;
+}
 
 // Envuelve un handler async para capturar errores y pasarlos a Express.
 const word = require('../services/word');
@@ -37,19 +51,21 @@ router.get('/propietarios', h(async (req, res) => {
 router.get('/propietarios/nuevo', (req, res) => {
   res.render('propietarios/form', { item: {}, action: '/propietarios' });
 });
-router.post('/propietarios', h(async (req, res) => {
-  await repo.crear('propietarios', req.body);
+router.post('/propietarios', upload.single('foto'), h(async (req, res) => {
+  await repo.crear('propietarios', await conFoto(req, req.body));
   res.redirect('/propietarios');
 }));
 router.get('/propietarios/:id/editar', h(async (req, res) => {
   res.render('propietarios/form', { item: await repo.propietarios.find(req.params.id), action: `/propietarios/${req.params.id}?_method=PUT` });
 }));
-router.put('/propietarios/:id', h(async (req, res) => {
-  await repo.propietarios.update(req.params.id, req.body);
+router.put('/propietarios/:id', upload.single('foto'), h(async (req, res) => {
+  await repo.propietarios.update(req.params.id, await conFoto(req, req.body, await repo.propietarios.find(req.params.id)));
   res.redirect('/propietarios');
 }));
 router.delete('/propietarios/:id', h(async (req, res) => {
+  const actual = await repo.propietarios.find(req.params.id);
   await repo.propietarios.remove(req.params.id);
+  if (actual && actual.foto) await fotos.eliminar(actual.foto, 'personas');
   res.redirect('/propietarios');
 }));
 
@@ -72,19 +88,21 @@ router.get('/arrendatarios', h(async (req, res) => {
 router.get('/arrendatarios/nuevo', (req, res) => {
   res.render('arrendatarios/form', { item: {}, action: '/arrendatarios' });
 });
-router.post('/arrendatarios', h(async (req, res) => {
-  await repo.crear('arrendatarios', normalizarArrendatario(req.body));
+router.post('/arrendatarios', upload.single('foto'), h(async (req, res) => {
+  await repo.crear('arrendatarios', await conFoto(req, normalizarArrendatario(req.body)));
   res.redirect('/arrendatarios');
 }));
 router.get('/arrendatarios/:id/editar', h(async (req, res) => {
   res.render('arrendatarios/form', { item: await repo.arrendatarios.find(req.params.id), action: `/arrendatarios/${req.params.id}?_method=PUT` });
 }));
-router.put('/arrendatarios/:id', h(async (req, res) => {
-  await repo.arrendatarios.update(req.params.id, normalizarArrendatario(req.body));
+router.put('/arrendatarios/:id', upload.single('foto'), h(async (req, res) => {
+  await repo.arrendatarios.update(req.params.id, await conFoto(req, normalizarArrendatario(req.body), await repo.arrendatarios.find(req.params.id)));
   res.redirect('/arrendatarios');
 }));
 router.delete('/arrendatarios/:id', h(async (req, res) => {
+  const actual = await repo.arrendatarios.find(req.params.id);
   await repo.arrendatarios.remove(req.params.id);
+  if (actual && actual.foto) await fotos.eliminar(actual.foto, 'personas');
   res.redirect('/arrendatarios');
 }));
 

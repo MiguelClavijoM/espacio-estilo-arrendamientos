@@ -6,7 +6,7 @@
   <% const cods = (it.codeudores && it.codeudores.length) ? it.codeudores : (it.codeudor_nombre ? [{ nombre: it.codeudor_nombre, documento: it.codeudor_documento, telefono: it.codeudor_telefono, correo: it.codeudor_correo }] : []); %>
   <tr>
     <%- include('../partials/mas') %>
-    <td><%= it.numero || '—' %></td><td><%= it.nombre %></td><td><%= it.documento %></td>
+    <td><%= it.numero || '—' %></td><td><%- include('../partials/avatar', { p: it }) %></td><td><%= it.documento %></td>
     <td><%= it.telefono || '' %></td><td><%= it.correo || '' %></td>
     <td><%= cods.length ? cods.map(c => c.nombre + (c.documento ? ' (' + c.documento + ')' : '')).join(', ') : '—' %></td>
     <td><%- include('../partials/proximo', { p: proximoDe[it.id] }) %></td>

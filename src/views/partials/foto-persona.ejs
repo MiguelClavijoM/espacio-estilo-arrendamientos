@@ -1,0 +1,32 @@
+<%# Foto de la persona en el formulario: vista previa redonda, subir/cambiar y quitar. %>
+<% const _ini = String(item.nombre || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join(''); %>
+<div class="foto-persona" style="grid-column:1/-1">
+  <div class="fp-circulo" id="fp-circulo" data-ini="<%= _ini %>">
+    <% if (item.foto) { %><img src="/uploads/personas/<%= item.foto %>" alt="Foto actual" id="fp-img"><% } else { %><img alt="" id="fp-img" hidden><% } %>
+  </div>
+  <div class="fp-acciones">
+    <label class="fp-titulo">Fotografía</label>
+    <div class="fp-botones">
+      <button type="button" class="btn btn-sec btn-small" id="fp-subir"><%= item.foto ? 'Cambiar foto' : 'Subir foto' %></button>
+      <% if (item.foto) { %><label class="fp-quitar"><input type="checkbox" name="quitar_foto" value="1" id="fp-quitar"> Quitar foto</label><% } %>
+    </div>
+    <span class="hint">JPG o PNG, máximo 2 MB.</span>
+    <input type="file" name="foto" id="fp-input" accept="image/*" hidden>
+  </div>
+</div>
+<script>
+(function () {
+  var input = document.getElementById('fp-input'), img = document.getElementById('fp-img'), quitar = document.getElementById('fp-quitar');
+  var original = img.getAttribute('src');
+  document.getElementById('fp-subir').addEventListener('click', function () { input.click(); });
+  input.addEventListener('change', function () {
+    var f = input.files[0]; if (!f) return;
+    if (f.size > 2 * 1024 * 1024) { alert('La foto pesa más de 2 MB. Elija una más liviana.'); input.value = ''; return; }
+    img.src = URL.createObjectURL(f); img.hidden = false;
+    if (quitar) quitar.checked = false;
+  });
+  if (quitar) quitar.addEventListener('change', function () {
+    if (quitar.checked) { input.value = ''; img.hidden = true; } else if (original) { img.src = original; img.hidden = false; }
+  });
+})();
+</script>

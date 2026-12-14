@@ -1,12 +1,14 @@
-// Almacenamiento de fotos de inmuebles.
-//  - Firestore (producción): Firebase Storage (bucket del proyecto). Se sirven por /uploads/inmuebles/:archivo, con sesión.
-//  - Mock (desarrollo): disco local en src/public/uploads/inmuebles.
+// Almacenamiento de fotos: inmuebles y personas (propietarios y arrendatarios).
+//  - Firestore (producción): Firebase Storage (bucket del proyecto). Se sirven por /uploads/<carpeta>/:archivo, con sesión.
+//  - Mock (desarrollo): disco local en src/public/uploads/<carpeta>.
 const path = require('path');
 const fs = require('fs');
 const store = require('../db/datastore');
 const fb = require('../config/firebaseWeb');
 
-const DIR = path.join(__dirname, '..', 'public', 'uploads', 'inmuebles');
+const CARPETAS = ['inmuebles', 'personas'];
+const carpetaOk = c => (CARPETAS.includes(c) ? c : 'inmuebles');
+const dirDe = c => path.join(__dirname, '..', 'public', 'uploads', carpetaOk(c));
 const usaStorage = () => store.name === 'firestore';
 const SEGURO = /^[\w.-]+$/;
 
@@ -22,35 +24,38 @@ function bucket() {
 const nuevoNombre = f => Date.now() + '-' + Math.round(Math.random() * 1e6) + (path.extname(f.originalname).toLowerCase() || '.jpg');
 
 // Guarda los archivos recibidos por multer (memoria) y devuelve los nombres.
-async function guardar(files) {
+async function guardar(files, carpeta = 'inmuebles') {
+  const c = carpetaOk(carpeta);
   const nombres = [];
   for (const f of files || []) {
     const nombre = nuevoNombre(f);
     if (usaStorage()) {
-      await bucket().file('inmuebles/' + nombre).save(f.buffer, { contentType: f.mimetype, resumable: false });
+      await bucket().file(c + '/' + nombre).save(f.buffer, { contentType: f.mimetype, resumable: false });
     } else {
-      fs.mkdirSync(DIR, { recursive: true });
-      fs.writeFileSync(path.join(DIR, nombre), f.buffer);
+      fs.mkdirSync(dirDe(c), { recursive: true });
+      fs.writeFileSync(path.join(dirDe(c), nombre), f.buffer);
     }
     nombres.push(nombre);
   }
   return nombres;
 }
 
-async function eliminar(nombre) {
-  if (!SEGURO.test(String(nombre))) return;
+async function eliminar(nombre, carpeta = 'inmuebles') {
+  if (!nombre || !SEGURO.test(String(nombre))) return;
+  const c = carpetaOk(carpeta);
   try {
-    if (usaStorage()) await bucket().file('inmuebles/' + nombre).delete({ ignoreNotFound: true });
-    else fs.rmSync(path.join(DIR, nombre), { force: true });
+    if (usaStorage()) await bucket().file(c + '/' + nombre).delete({ ignoreNotFound: true });
+    else fs.rmSync(path.join(dirDe(c), nombre), { force: true });
   } catch (e) { console.warn('[fotos] No se pudo eliminar', nombre, e.message); }
 }
 
 // Entrega la foto (solo se llega aquí con sesión iniciada).
 function enviar(req, res, next) {
   const nombre = req.params.archivo;
-  if (!SEGURO.test(nombre)) return res.status(400).send('Nombre no válido');
-  if (!usaStorage()) return res.sendFile(path.join(DIR, nombre), err => { if (err) next(); });
-  const archivo = bucket().file('inmuebles/' + nombre);
+  const c = req.params.carpeta || 'inmuebles';
+  if (!SEGURO.test(nombre) || !CARPETAS.includes(c)) return res.status(400).send('Nombre no válido');
+  if (!usaStorage()) return res.sendFile(path.join(dirDe(c), nombre), err => { if (err) next(); });
+  const archivo = bucket().file(c + '/' + nombre);
   archivo.getMetadata().then(([m]) => {
     res.set('Content-Type', m.contentType || 'image/jpeg');
     res.set('Cache-Control', 'private, max-age=86400');

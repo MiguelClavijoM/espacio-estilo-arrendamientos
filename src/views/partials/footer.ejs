@@ -219,5 +219,22 @@
   });
 })();
 </script>
+<script>
+// Foto de propietario/arrendatario: clic en la miniatura la muestra en grande.
+(function () {
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest('button.avatar-p[data-foto]'); if (!b) return;
+    const lb = document.createElement('div'); lb.className = 'lb lb-persona';
+    const fig = document.createElement('figure'); const img = document.createElement('img'); img.src = b.dataset.foto; img.alt = b.dataset.nombre || '';
+    const cap = document.createElement('figcaption'); cap.textContent = b.dataset.nombre || '';
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'lb-x'; x.setAttribute('aria-label', 'Cerrar'); x.innerHTML = '&times;';
+    fig.append(img, cap); lb.append(x, fig); document.body.appendChild(lb);
+    const cerrar = function () { lb.remove(); document.removeEventListener('keydown', esc); };
+    const esc = function (ev) { if (ev.key === 'Escape') cerrar(); };
+    lb.addEventListener('click', function (ev) { if (ev.target === lb || ev.target === x) cerrar(); });
+    document.addEventListener('keydown', esc);
+  });
+})();
+</script>
 </body>
 </html>
