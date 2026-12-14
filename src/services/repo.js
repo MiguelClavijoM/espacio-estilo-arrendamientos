@@ -27,6 +27,48 @@ function canonVigente(contrato, incs, hoy = hoyISO()) {
   return ult ? (Number(ult.canon_nuevo) || 0) : (Number(contrato.canon) || 0);
 }
 
+// ---- Próxima fecha de pago ----
+// Para un contrato de arrendamiento vigente: el periodo siguiente al último pago del arrendatario
+// (con fecha de pago registrada), vencido el día de pago pactado. Sin pagos, el periodo de inicio del contrato.
+const DIA_MS = 24 * 3600 * 1000;
+function proximoPago(contrato, pagosContrato, hoy = hoyISO()) {
+  if ((contrato.tipo_contrato || 'Arrendamiento') !== 'Arrendamiento' || contrato.estado !== 'Vigente') return null;
+  const pagados = (pagosContrato || [])
+    .filter(p => (p.parte || 'Arrendatario') === 'Arrendatario' && p.fecha_pago && /^\d{4}-\d{2}$/.test(String(p.periodo || '')))
+    .map(p => String(p.periodo)).sort();
+  let anio, mes; // mes 1-12
+  if (pagados.length) {
+    [anio, mes] = pagados[pagados.length - 1].split('-').map(Number);
+    mes += 1; if (mes > 12) { mes = 1; anio += 1; }
+  } else if (/^\d{4}-\d{2}/.test(String(contrato.fecha_inicio || ''))) {
+    [anio, mes] = String(contrato.fecha_inicio).split('-').map(Number);
+  } else return null;
+  const diaPago = Math.min(Math.max(Number(contrato.dia_pago) || 5, 1), new Date(Date.UTC(anio, mes, 0)).getUTCDate());
+  const fecha = `${anio}-${String(mes).padStart(2, '0')}-${String(diaPago).padStart(2, '0')}`;
+  if (contrato.fecha_fin && fecha > String(contrato.fecha_fin)) return null; // ya no quedan cánones por cobrar
+  const dias = Math.round((Date.parse(fecha) - Date.parse(hoy)) / DIA_MS);
+  const estado = dias < 0 ? 'Atrasado' : dias === 0 ? 'Hoy' : dias <= 7 ? 'Próximo' : 'Al día';
+  return { fecha, periodo: fecha.slice(0, 7), dias, estado };
+}
+
+async function proximosPagos() {
+  const [cons, pgs, arrs, inms, incs] = await Promise.all([contratos.all(), pagos.all(), arrendatarios.all(), inmuebles.all(), incrementos.all()]);
+  const arrById = Object.fromEntries(arrs.map(a => [a.id, a]));
+  const inmById = Object.fromEntries(inms.map(i => [i.id, i]));
+  const hoy = hoyISO();
+  return cons
+    .map(c => {
+      const prox = proximoPago(c, pgs.filter(p => p.contrato_id === c.id), hoy);
+      return prox && {
+        ...prox, contrato_id: c.id, contrato_numero: c.numero || '—', arrendatario_id: c.arrendatario_id,
+        arrendatario: arrById[c.arrendatario_id]?.nombre || '—', inmueble: inmById[c.inmueble_id]?.direccion || '—',
+        canon: canonVigente(c, incs, hoy),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+}
+
 async function inmueblesConPropietario() {
   const [items, props, cons, incs] = await Promise.all([inmuebles.all(), propietarios.all(), contratos.all(), incrementos.all()]);
   const byId = Object.fromEntries(props.map(p => [p.id, p]));
@@ -38,9 +80,10 @@ async function inmueblesConPropietario() {
 }
 
 async function contratosDetallados() {
-  const [items, inms, arrs, props, incs] = await Promise.all([
-    contratos.all(), inmuebles.all(), arrendatarios.all(), propietarios.all(), incrementos.all(),
+  const [items, inms, arrs, props, incs, pgs] = await Promise.all([
+    contratos.all(), inmuebles.all(), arrendatarios.all(), propietarios.all(), incrementos.all(), pagos.all(),
   ]);
+  const hoy = hoyISO();
   const inmById = Object.fromEntries(inms.map(i => [i.id, i]));
   const arrById = Object.fromEntries(arrs.map(a => [a.id, a]));
   const propById = Object.fromEntries(props.map(p => [p.id, p]));
@@ -54,6 +97,7 @@ async function contratosDetallados() {
       ...c,
       tipo_contrato,
       canon_vigente: tipo_contrato === 'Arrendamiento' ? canonVigente(c, incs) : 0,
+      proximo_pago: proximoPago({ ...c, tipo_contrato }, pgs.filter(p => p.contrato_id === c.id), hoy),
       inmueble,
       arrendatario: tipo_contrato !== 'Arrendamiento' ? '—' : (arrById[c.arrendatario_id]?.nombre || '—'),
       propietario: propById[c.propietario_id]?.nombre || '—',
@@ -247,5 +291,5 @@ module.exports = {
   inmueblesConPropietario, contratosDetallados, contratosArrendamiento, pagosDetallados, incrementosDetallados,
   mantenimientosDetallados, predialesDetallados, serviciosPorInmueble,
   mantenimientos, servicios, prediales,
-  registrarPago, aplicarIncremento, crear, numerarExistentes, canonVigente,
+  registrarPago, aplicarIncremento, crear, numerarExistentes, canonVigente, proximoPago, proximosPagos,
 };

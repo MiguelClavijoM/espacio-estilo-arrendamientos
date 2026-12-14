@@ -41,6 +41,23 @@
 </table>
 <% } %>
 
+<h2 class="section-title"><a href="/arrendatarios">Próximos pagos de arrendatarios</a></h2>
+<p class="note">Cánones atrasados, de hoy y de los próximos 7 días, según el día de pago pactado y el último pago registrado.</p>
+<% if (pagosProximos.length === 0) { %>
+  <p class="empty">No hay pagos atrasados ni próximos en los siguientes 7 días.</p>
+<% } else { %>
+<table>
+  <tr><th>Contrato</th><th>Arrendatario</th><th>Inmueble</th><th>Periodo</th><th>Canon</th><th>Fecha de pago</th></tr>
+  <% pagosProximos.forEach(p => { %>
+  <tr class="fila-link" data-href="/pagos/nuevo?contrato_id=<%= p.contrato_id %>&periodo=<%= p.periodo %>" title="Registrar este pago">
+    <td><a href="/pagos/nuevo?contrato_id=<%= p.contrato_id %>&periodo=<%= p.periodo %>"><%= p.contrato_numero %></a></td><td><%= p.arrendatario %></td><td><%= p.inmueble %></td><td><%= p.periodo %></td>
+    <td><%= cop(p.canon) %></td>
+    <td><%- include('partials/proximo', { p }) %></td>
+  </tr>
+  <% }) %>
+</table>
+<% } %>
+
 <h2 class="section-title"><a href="/incrementos">Incrementos contractuales pendientes</a></h2>
 <p class="note">La carta al arrendatario debe enviarse con un mes de anticipación como mínimo a la fecha del incremento.</p>
 <% if (incrementosPendientes.length === 0) { %>

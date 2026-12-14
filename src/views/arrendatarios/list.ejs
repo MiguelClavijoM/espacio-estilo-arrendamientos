@@ -1,7 +1,7 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Arrendatarios</h1><a class="btn" href="/arrendatarios/nuevo">+ Nuevo arrendatario</a></div>
 <table>
-  <tr><th class="col-mas"></th><th>N.° arrendatario</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Codeudor</th><th>Acciones</th></tr>
+  <tr><th class="col-mas"></th><th>N.° arrendatario</th><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th>Codeudor</th><th>Próximo pago</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>
   <% const cods = (it.codeudores && it.codeudores.length) ? it.codeudores : (it.codeudor_nombre ? [{ nombre: it.codeudor_nombre, documento: it.codeudor_documento, telefono: it.codeudor_telefono, correo: it.codeudor_correo }] : []); %>
   <tr>
@@ -9,6 +9,7 @@
     <td><%= it.numero || '—' %></td><td><%= it.nombre %></td><td><%= it.documento %></td>
     <td><%= it.telefono || '' %></td><td><%= it.correo || '' %></td>
     <td><%= cods.length ? cods.map(c => c.nombre + (c.documento ? ' (' + c.documento + ')' : '')).join(', ') : '—' %></td>
+    <td><%- include('../partials/proximo', { p: proximoDe[it.id] }) %></td>
     <td class="actions">
       <a class="btn btn-small" href="/arrendatarios/<%= it.id %>/editar">Editar</a>
       <form class="inline" method="POST" action="/arrendatarios/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar arrendatario?');">
@@ -16,8 +17,8 @@
       </form>
     </td>
   </tr>
-  <%- include('../partials/detalle', { cols: 8, pares: cods.map((c, n) => ['Codeudor ' + (n + 1) + ' — ' + c.nombre, [c.expedicion ? 'Exp. en ' + c.expedicion : '', c.telefono ? 'Tel. ' + c.telefono : '', c.correo].filter(Boolean).join(' · ')]).concat([['Ciudad de expedición', it.expedicion]]) }) %>
+  <%- include('../partials/detalle', { cols: 9, pares: cods.map((c, n) => ['Codeudor ' + (n + 1) + ' — ' + c.nombre, [c.expedicion ? 'Exp. en ' + c.expedicion : '', c.telefono ? 'Tel. ' + c.telefono : '', c.correo].filter(Boolean).join(' · ')]).concat([['Ciudad de expedición', it.expedicion]]).concat(proximoDe[it.id] ? [['Próximo canon', 'Periodo ' + proximoDe[it.id].periodo + ' · contrato ' + proximoDe[it.id].contrato_numero + ' · ' + cop(proximoDe[it.id].canon)]] : []) }) %>
   <% }) %>
-  <% if (items.length === 0) { %><tr><td colspan="8" class="empty">No hay arrendatarios registrados.</td></tr><% } %>
+  <% if (items.length === 0) { %><tr><td colspan="9" class="empty">No hay arrendatarios registrados.</td></tr><% } %>
 </table>
 <%- include('../partials/footer') %>

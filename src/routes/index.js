@@ -23,10 +23,11 @@ const h = fn => (req, res, next) => fn(req, res, next).catch(next);
 
 // ---------- Tablero / Dashboard ----------
 router.get('/', h(async (req, res) => {
-  const [totales, vencimientos, moras, incrementosPendientes] = await Promise.all([
-    dash.resumen(), dash.contratosProximosAVencer(0, 90), dash.arrendatariosEnMora(), dash.incrementosPendientes(),
+  const [totales, vencimientos, moras, incrementosPendientes, proximos] = await Promise.all([
+    dash.resumen(), dash.contratosProximosAVencer(0, 90), dash.arrendatariosEnMora(), dash.incrementosPendientes(), repo.proximosPagos(),
   ]);
-  res.render('dashboard', { totales, vencimientos, moras, incrementosPendientes, tasaMora: dash.TASA_MORA_MENSUAL });
+  const pagosProximos = proximos.filter(p => p.dias <= 7); // atrasados, hoy y los próximos 7 días
+  res.render('dashboard', { totales, vencimientos, moras, incrementosPendientes, pagosProximos, tasaMora: dash.TASA_MORA_MENSUAL });
 }));
 
 // ---------- Propietarios ----------
@@ -63,7 +64,10 @@ function normalizarArrendatario(body) {
   return { ...body, codeudores, codeudor_nombre: '', codeudor_documento: '', codeudor_telefono: '', codeudor_correo: '' };
 }
 router.get('/arrendatarios', h(async (req, res) => {
-  res.render('arrendatarios/list', { items: await repo.arrendatarios.all() });
+  const [items, proximos] = await Promise.all([repo.arrendatarios.all(), repo.proximosPagos()]);
+  const proximoDe = {}; // si tiene varios contratos, el pago más cercano (ya vienen ordenados por fecha)
+  proximos.forEach(p => { if (!proximoDe[p.arrendatario_id]) proximoDe[p.arrendatario_id] = p; });
+  res.render('arrendatarios/list', { items, proximoDe });
 }));
 router.get('/arrendatarios/nuevo', (req, res) => {
   res.render('arrendatarios/form', { item: {}, action: '/arrendatarios' });
@@ -208,7 +212,12 @@ router.get('/pagos', h(async (req, res) => {
   res.render('pagos/list', { items: await repo.pagosDetallados() });
 }));
 router.get('/pagos/nuevo', h(async (req, res) => {
-  res.render('pagos/form', { item: {}, action: '/pagos', contratos: await repo.contratosArrendamiento() });
+  const contratos = await repo.contratosArrendamiento();
+  // Desde el tablero (Próximos pagos) llega el contrato y el periodo para dejar el formulario prellenado.
+  const c = contratos.find(k => k.id === String(req.query.contrato_id || ''));
+  const periodo = /^\d{4}-\d{2}$/.test(String(req.query.periodo || '')) ? String(req.query.periodo) : '';
+  const item = c ? { contrato_id: c.id, periodo, valor: c.canon_vigente || '' } : {};
+  res.render('pagos/form', { item, action: '/pagos', contratos });
 }));
 router.post('/pagos', h(async (req, res) => {
   // Registrar un pago aplica automáticamente la regla de negocio de mora (repo.registrarPago).
