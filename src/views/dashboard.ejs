@@ -2,10 +2,10 @@
 <h1>Tablero de control</h1>
 
 <div class="cards">
-  <a class="card card-link" href="/propietarios"><div class="num"><%= totales.propietarios %></div>Propietarios</a>
-  <a class="card card-link" href="/arrendatarios"><div class="num"><%= totales.arrendatarios %></div>Arrendatarios</a>
-  <a class="card card-link" href="/inmuebles"><div class="num"><%= totales.inmuebles %></div>Inmuebles</a>
-  <a class="card card-link" href="/contratos?q=Vigente"><div class="num"><%= totales.contratos_vigentes %></div>Contratos vigentes</a>
+  <a class="card card-link" href="/propietarios"><span class="card-label">Propietarios</span><div class="num"><%= totales.propietarios %></div></a>
+  <a class="card card-link" href="/arrendatarios"><span class="card-label">Arrendatarios</span><div class="num"><%= totales.arrendatarios %></div></a>
+  <a class="card card-link" href="/inmuebles"><span class="card-label">Inmuebles</span><div class="num"><%= totales.inmuebles %></div></a>
+  <a class="card card-link" href="/contratos?q=Vigente"><span class="card-label">Contratos vigentes</span><div class="num"><%= totales.contratos_vigentes %></div></a>
 </div>
 
 <h2 class="section-title"><a href="/contratos">Alertas: contratos próximos a vencer (≤90 días)</a></h2>

@@ -1,5 +1,6 @@
-  </main>
-  <footer class="footer"><%= empresa.nombre %> — <%= empresa.direccion %>, <%= empresa.ciudad %> — Tel. <%= empresa.telefono %><br>Prototipo funcional — Proyecto de Grado UNAD (TRL 5)</footer>
+    </main>
+    <footer class="footer"><%= empresa.nombre %> · <%= empresa.direccion %>, <%= empresa.ciudad %> · Tel. <%= empresa.telefono %><br>Prototipo funcional · Proyecto de Grado UNAD (TRL 5)</footer>
+  </div>
 <script>
 // Campos de dinero (COP): puntos de miles automáticos al escribir.
 (function () {
@@ -49,7 +50,7 @@
       return t && !/^acciones$/i.test(t) ? '<option value="' + i + '">' + t.replace(/</g, '&lt;') + '</option>' : '';
     }).join('');
     const inp = document.createElement('input');
-    inp.type = 'search'; inp.setAttribute('aria-label', 'Buscar');
+    inp.type = 'search'; inp.placeholder = 'Buscar…'; inp.setAttribute('aria-label', 'Buscar');
     const ord = document.createElement('select'); ord.className = 'orden'; ord.title = 'Ordenar por';
     ord.innerHTML = '<option value="-1">Ordenar por…</option>' + ths.map(function (th, i) {
       const t = th.textContent.trim();
@@ -160,11 +161,11 @@
 <script>
 // Móvil: menú desplegable y tablas en formato de tarjetas (cada celda muestra su título).
 (function () {
-  const btn = document.getElementById('menu-btn'), nav = document.querySelector('.navbar');
-  if (btn) btn.addEventListener('click', function () {
-    const abierto = nav.classList.toggle('abierto');
-    btn.setAttribute('aria-expanded', abierto); btn.innerHTML = abierto ? '&times;' : '&#9776;';
-  });
+  const btn = document.getElementById('menu-btn'), velo = document.getElementById('velo');
+  function menu(abrir) { document.body.classList.toggle('menu-abierto', abrir); if (btn) btn.setAttribute('aria-expanded', abrir); }
+  if (btn) btn.addEventListener('click', function () { menu(!document.body.classList.contains('menu-abierto')); });
+  if (velo) velo.addEventListener('click', function () { menu(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
   document.querySelectorAll('main table').forEach(function (t) {
     if (t.classList.contains('sp-grid')) return;
     const cab = Array.from(t.rows).find(function (tr) { return tr.querySelector('th'); });
@@ -175,12 +176,17 @@
       Array.from(tr.cells).forEach(function (td, i) {
         if (titulos[i]) td.setAttribute('data-label', titulos[i]);
         if (td.classList.contains('actions')) return;
+        if (/^\s*(\d{4}-\d{2}-\d{2}|\$\s?[\d.]+|[\d.,]+\s?%)\s*$/.test(td.textContent)) td.classList.add('nw'); // fechas y valores en una sola línea
         const v = document.createElement('span'); v.className = 'v'; // agrupa el contenido para que quede a la derecha del título
         while (td.firstChild) v.appendChild(td.firstChild);
         td.appendChild(v);
       });
     });
     t.classList.add('tabla-movil');
+    const envoltura = document.createElement('div'); envoltura.className = 'tabla-scroll';
+    t.parentNode.insertBefore(envoltura, t); envoltura.appendChild(t);
+    const medir = function () { envoltura.classList.toggle('desborda', envoltura.scrollWidth > envoltura.clientWidth + 1); };
+    medir(); window.addEventListener('resize', medir);
   });
 })();
 </script>

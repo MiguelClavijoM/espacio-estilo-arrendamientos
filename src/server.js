@@ -29,7 +29,7 @@ app.use(cookieSession({
   httpOnly: true, sameSite: 'lax', secure: PROD,
 }));
 app.use((req, res, next) => { if (req.session && req.session.uid) req.session.ping = Math.floor(Date.now() / 60000); next(); }); // renueva la cookie
-app.use((req, res, next) => { res.locals.usuario = req.session && req.session.uid ? req.session : null; next(); });
+app.use((req, res, next) => { res.locals.usuario = req.session && req.session.uid ? req.session : null; res.locals.ruta = req.path; next(); });
 
 // Las fotos de inmuebles solo se ven con sesión; CSS e imágenes del sitio son públicos (los usa el login).
 const requiereSesion = (req, res, next) => (req.session && req.session.uid ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl)));
