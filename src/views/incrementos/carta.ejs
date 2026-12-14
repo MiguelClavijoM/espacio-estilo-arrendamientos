@@ -1,13 +1,10 @@
-<% const v = (x, ph) => (x === undefined || x === null || String(x).trim() === '') ? (ph || '________') : x;
-   const ciudad = String(empresa.ciudad || 'Armenia').split(',')[0].trim();
-   const esIPC = /IPC/i.test(inc.tipo || '');
-   const tel = String(empresa.telefono || '').replace(/\D/g, ''); %>
+<%# La carta usa solo los campos de «c» (ver services/plantillas.js): así la misma vista genera la plantilla base con {campos}. %>
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Carta de incremento — <%= arr.nombre || '' %></title>
+  <title>Carta de incremento — <%= c.arrendatario_nombre %></title>
   <link rel="stylesheet" href="/css/contrato.css">
   <style>
     @page { size: Letter; margin: 18mm 22mm 16mm 22mm; @bottom-right { content: none; } }
@@ -30,6 +27,9 @@
   <small>En la ventana de impresión elija «Guardar como PDF» y desactive «Encabezados y pies de página».</small>
   <a href="/incrementos" style="color:#fff;margin-left:auto">Volver</a>
 </div>
+<% if (typeof personalizada !== 'undefined' && personalizada) { %>
+<div class="aviso" style="background:#fdf2e0;border-color:#f1d39b;">La inmobiliaria subió una plantilla propia para esta carta: <a href="?formato=word">descárguela en Word</a> para usarla. Esta vista muestra el diseño original.</div>
+<% } %>
 <% if (diasAnticipacion < 30) { %>
 <div class="aviso">Atención: faltan <%= Math.max(diasAnticipacion, 0) %> días para la fecha del incremento. La carta debe enviarse con un mes de anticipación como mínimo.</div>
 <% } else { %>
@@ -41,26 +41,26 @@
   <div class="cont">
     <div class="logo"><img src="/img/logo.png" alt="<%= empresa.nombre %>"></div>
 
-    <p class="izq" style="margin-top:10px;"><%= ciudad %>, <%= hoy %></p>
+    <p class="izq" style="margin-top:10px;"><%= c.ciudad %>, <%= c.fecha_hoy %></p>
     <p class="izq" style="margin-top:18px;">Señor (a)<br>
-      <%= v(arr.nombre) %><br>
-      <%= v(inm.direccion) %><br>
-      <%= ciudad %>, Quindío</p>
+      <%= c.arrendatario_nombre %><br>
+      <%= c.inmueble_direccion %><br>
+      <%= c.ciudad %>, Quindío</p>
 
     <p class="izq" style="margin:18px 0 14px;">Ref: Notificación Incremento del canon de arrendamiento</p>
 
-    <p>Por medio de la presente, se informa que, a partir del <%= fechaEfectiva %> hasta el <%= fechaFinVigencia %>, se incrementa en un <%= inc.porcentaje %>%<% if (esIPC) { %> (valor IPC del año <%= anioIPC %>)<% } %> el canon mensual de arrendamiento correspondiente al inmueble de la <%= v(inm.direccion) %> en <%= ciudad %>, quedando en <%= String(canonLetras).replace(/\s*\(\$.*$/, '').toUpperCase() %> (<%= cop(inc.canon_nuevo) %>).</p>
+    <p>Por medio de la presente, se informa que, a partir del <%= c.fecha_efectiva %> hasta el <%= c.fecha_fin_vigencia %>, se incrementa en un <%= c.porcentaje %>%<%= c.texto_ipc %> el canon mensual de arrendamiento correspondiente al inmueble de la <%= c.inmueble_direccion %> en <%= c.ciudad %>, quedando en <%= c.canon_nuevo_letras %> (<%= c.canon_nuevo %>).</p>
 
-    <p style="margin-top:26px;">Cualquier inquietud favor comunicarse al número <%= tel %> de la ciudad de <%= ciudad %> Quindío.</p>
+    <p style="margin-top:26px;">Cualquier inquietud favor comunicarse al número <%= c.empresa_telefono %> de la ciudad de <%= c.ciudad %> Quindío.</p>
 
     <p class="izq" style="margin-top:26px;">Cordialmente,</p>
-    <p class="izq">Administrador, <%= empresa.nombre ? 'Espacio & Estilo Inmobiliaria' : '' %></p>
+    <p class="izq">Administrador, <%= c.empresa_nombre %></p>
 
     <div class="firma-c">
       <div class="linea-f"></div>
-      <div>NOMBRE: <%= v(empresa.representante) %></div>
-      <div>C.C. <%= v(empresa.cedula) %></div>
-      <div>DE: <%= v(empresa.cedula_expedicion || ciudad + ', Quindío') %></div>
+      <div>NOMBRE: <%= c.representante %></div>
+      <div>C.C. <%= c.representante_cedula %></div>
+      <div>DE: <%= c.representante_expedicion %></div>
     </div>
   </div>
 </div>

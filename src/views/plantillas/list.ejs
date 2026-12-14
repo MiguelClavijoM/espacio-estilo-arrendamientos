@@ -1,0 +1,54 @@
+<%- include('../partials/header') %>
+<div class="toolbar"><h1>Plantillas de documentos</h1></div>
+<p class="note">Modifique el texto y el diseño de las cartas en Word, sin depender del programador.</p>
+
+<% if (ok) { %><div class="alerta alerta-ok"><%= ok %></div><% } %>
+<% if (error) { %><div class="alerta alerta-error"><%= error %></div><% } %>
+
+<% lista.forEach(p => { %>
+<section class="plantilla">
+  <div class="pl-cab">
+    <div>
+      <h2><%= p.titulo %></h2>
+      <p class="note"><%= p.descripcion %></p>
+    </div>
+    <% if (p.propia) { %>
+      <span class="badge badge-ok">Plantilla propia</span>
+    <% } else { %>
+      <span class="badge badge-gris">Diseño original</span>
+    <% } %>
+  </div>
+
+  <ol class="pasos">
+    <li><span>1</span><div><b>Descargue la plantilla</b><br><small>Trae los campos entre llaves, por ejemplo <code>{arrendatario_nombre}</code>.</small>
+      <div class="pasos-btns"><a class="btn btn-sec btn-small" href="/plantillas/<%= p.clave %>/base">Plantilla base</a><% if (p.propia) { %> <a class="btn btn-sec btn-small" href="/plantillas/<%= p.clave %>/actual">Plantilla actual</a><% } %></div></div></li>
+    <li><span>2</span><div><b>Edítela en Word</b><br><small>Cambie textos, logo, letra y márgenes. Puede mover los campos o quitarlos, pero escríbalos igual, con sus dos llaves.</small></div></li>
+    <li><span>3</span><div><b>Súbala</b><br><small>El sistema revisa que los campos estén bien escritos antes de guardarla.</small>
+      <form class="pl-subir" method="POST" action="/plantillas/<%= p.clave %>" enctype="multipart/form-data">
+        <input type="file" name="archivo" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+        <button class="btn btn-small" type="submit">Subir plantilla</button>
+      </form></div></li>
+  </ol>
+
+  <% if (p.propia) { %>
+  <div class="pl-estado">
+    <span>En uso: <b><%= p.propia.original || 'plantilla propia' %></b><% if (p.propia.fecha) { %> · subida el <%= String(p.propia.fecha).slice(0, 10) %><% } %></span>
+    <form method="POST" action="/plantillas/<%= p.clave %>/restaurar" onsubmit="return confirm('¿Volver al diseño original? La plantilla subida se eliminará.');">
+      <button class="btn btn-sec btn-small" type="submit">Restaurar original</button>
+    </form>
+  </div>
+  <% if (p.propia.desconocidos.length) { %>
+  <div class="alerta alerta-aviso">Estos campos de su plantilla no existen y saldrán vacíos: <% p.propia.desconocidos.forEach((d, i) => { %><code>{<%= d %>}</code><%= i < p.propia.desconocidos.length - 1 ? ', ' : '' %><% }) %>. Revise que estén bien escritos.</div>
+  <% } %>
+  <% } %>
+
+  <details class="pl-campos">
+    <summary>Campos disponibles (<%= p.campos.length %>)</summary>
+    <table class="no-buscador">
+      <tr><th>Campo</th><th>Qué contiene</th><th>Ejemplo</th></tr>
+      <% p.campos.forEach(([k, d, e]) => { %><tr><td><code>{<%= k %>}</code></td><td><%= d %></td><td><%= e %></td></tr><% }) %>
+    </table>
+  </details>
+</section>
+<% }) %>
+<%- include('../partials/footer') %>

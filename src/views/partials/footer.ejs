@@ -167,7 +167,7 @@
   if (velo) velo.addEventListener('click', function () { menu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
   document.querySelectorAll('main table').forEach(function (t) {
-    if (t.classList.contains('sp-grid') || t.classList.contains('matriz')) return;
+    if (t.classList.contains('sp-grid') || t.classList.contains('matriz') || t.classList.contains('no-buscador')) return;
     const cab = Array.from(t.rows).find(function (tr) { return tr.querySelector('th'); });
     if (!cab) return;
     const titulos = Array.from(cab.cells).map(function (c) { const k = c.cloneNode(true); k.querySelectorAll('.flecha').forEach(function (f) { f.remove(); }); return k.textContent.trim(); });

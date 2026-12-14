@@ -63,4 +63,4 @@ function enviar(req, res, next) {
   }).catch(() => res.status(404).send('Foto no encontrada'));
 }
 
-module.exports = { guardar, eliminar, enviar };
+module.exports = { guardar, eliminar, enviar, bucket };

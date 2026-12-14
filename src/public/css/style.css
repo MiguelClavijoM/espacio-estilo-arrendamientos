@@ -409,3 +409,26 @@ table.matriz tr.totales td{background:#f9fafb;font-weight:650;border-top:1px sol
   table.matriz .fija{min-width:140px;}
 }
 .txt-danger{color:var(--danger);}
+
+/* Plantillas de documentos */
+.alerta{border-radius:var(--radius-sm);padding:11px 14px;font-size:14px;margin:12px 0;border:1px solid;}
+.alerta-ok{background:var(--ok-bg);border-color:#bfe3cc;color:#14532d;}
+.alerta-error{background:var(--danger-bg);border-color:#f1c4c6;color:#8a1f17;}
+.alerta-aviso{background:var(--warn-bg);border-color:#f1d39b;color:#7c3d06;}
+.plantilla{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;margin-top:16px;box-shadow:var(--shadow);max-width:860px;}
+.pl-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;}
+.pl-cab h2{margin:0;font-size:17px;font-weight:600;}
+.pl-cab .note{margin:4px 0 0;}
+.pasos{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:16px;}
+.pasos li{display:flex;gap:14px;align-items:flex-start;}
+.pasos li > span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--primary);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;}
+.pasos li > div{flex:1;min-width:0;line-height:1.45;}
+.pasos-btns{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;}
+.pl-subir{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;}
+.pl-subir input[type=file]{font:inherit;font-size:13px;max-width:100%;}
+.pl-estado{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:14px;color:var(--text-2);}
+.pl-campos{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;}
+.pl-campos summary{cursor:pointer;font-weight:600;font-size:14px;}
+.pl-campos table{margin-top:10px;box-shadow:none;}
+.pl-campos td,.pl-campos th{font-size:13px;padding:8px 10px;}
+@media (max-width:700px){.plantilla{padding:16px;}.pl-cab{flex-direction:column;}.pl-campos table{display:block;overflow-x:auto;}}
