@@ -12,35 +12,9 @@ const store = require('../db/datastore');
 const usaStorage = () => store.name === 'firestore';
 const DIR = path.join(__dirname, '..', 'public', 'uploads', 'plantillas');
 
-// Catálogo de plantillas: clave → título y campos disponibles [campo, descripción, ejemplo].
-const CATALOGO = {
-  'carta-incremento': {
-    titulo: 'Carta de incremento del canon',
-    descripcion: 'Carta al arrendatario que notifica el nuevo canon. Se descarga desde Incrementos y desde el tablero.',
-    campos: [
-      ['ciudad', 'Ciudad de la inmobiliaria', 'Armenia'],
-      ['fecha_hoy', 'Fecha en que se genera la carta', '14 de diciembre de 2026'],
-      ['arrendatario_nombre', 'Nombre del arrendatario', 'Laura Jiménez Ortiz'],
-      ['arrendatario_documento', 'Documento del arrendatario', '1.094.556.221'],
-      ['inmueble_direccion', 'Dirección del inmueble', 'Cra 14 #12-30 Apto 301, Armenia'],
-      ['contrato_numero', 'Número del contrato', 'C-003'],
-      ['tipo_incremento', 'Tipo de incremento', 'IPC'],
-      ['porcentaje', 'Porcentaje del incremento', '5,2'],
-      ['texto_ipc', 'Aclaración del IPC (vacía si no es por IPC)', ' (valor IPC del año 2025)'],
-      ['anio_ipc', 'Año del IPC aplicado', '2025'],
-      ['fecha_efectiva', 'Fecha desde la que rige el nuevo canon', '05 de enero de 2027'],
-      ['fecha_fin_vigencia', 'Fecha hasta la que rige', '4 de enero de 2028'],
-      ['canon_anterior', 'Canon anterior', '$950.000'],
-      ['canon_nuevo', 'Canon nuevo', '$999.400'],
-      ['canon_nuevo_letras', 'Canon nuevo en letras', 'NOVECIENTOS NOVENTA Y NUEVE MIL CUATROCIENTOS PESOS M/CTE'],
-      ['empresa_nombre', 'Nombre de la inmobiliaria', 'Espacio & Estilo Inmobiliaria'],
-      ['empresa_telefono', 'Teléfono de la inmobiliaria', '3206679865'],
-      ['representante', 'Nombre del representante que firma', 'Nombre Apellido'],
-      ['representante_cedula', 'Cédula del representante', '00.000.000'],
-      ['representante_expedicion', 'Lugar de expedición de la cédula', 'Armenia, Quindío'],
-    ],
-  },
-};
+// Catálogo: los documentos descargables (contratos y cartas) con sus campos, ver services/documentos.js.
+const documentos = require('./documentos');
+const CATALOGO = documentos.DOCS;
 
 const existe = clave => Object.prototype.hasOwnProperty.call(CATALOGO, clave);
 const ruta = clave => 'plantillas/' + clave + '.docx';
@@ -86,9 +60,39 @@ async function restaurar(clave) {
   else ['', '.json'].forEach(x => fs.rmSync(path.join(DIR, clave + '.docx' + x), { force: true }));
 }
 
+// El encabezado y el pie que arma html-to-docx usan el espacio de nombres de Word sin prefijo
+// (<hdr xmlns="…main"><p><r><t>), y docxtemplater solo reconoce <w:p>/<w:t>. Se les pone el prefijo «w:»
+// (Word lo hace solo al guardar, pero así funciona también con la plantilla base sin editar).
+const NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+function prefijarW(xml) {
+  const pila = [];
+  let raiz = true;
+  return xml.replace(/<(\/?)([A-Za-z_][\w.-]*(?::[\w.-]+)?)([^>]*?)(\/?)>/g, (todo, cierre, nombre, attrs, auto) => {
+    if (cierre) { const p = pila.pop(); return p ? `</${p}>` : todo; }
+    const m = attrs.match(/\sxmlns="([^"]*)"/);
+    const ns = m ? m[1] : (pila.length ? pila[pila.length - 1].ns : null);
+    let n = nombre, a = attrs;
+    if (!nombre.includes(':') && ns === NS_W) {
+      n = 'w:' + nombre;
+      a = attrs.replace(/\sxmlns="[^"]*"/, raiz ? ` xmlns:w="${NS_W}"` : '');
+    }
+    raiz = false;
+    if (!auto) pila.push(Object.assign(new String(n), { ns }));
+    return `<${n}${a}${auto}>`;
+  });
+}
+function normalizar(buf) {
+  const zip = new PizZip(buf);
+  Object.keys(zip.files).filter(f => /^word\/(header|footer)\d*\.xml$/.test(f)).forEach(f => {
+    const xml = zip.file(f).asText();
+    if (new RegExp(`^(<\\?xml[^>]*>\\s*)?<(hdr|ftr) xmlns="${NS_W}"`).test(xml.trim())) zip.file(f, prefijarW(xml));
+  });
+  return zip;
+}
+
 // Llena una plantilla .docx con los datos. Los campos que no existan quedan vacíos.
 function llenar(buf, datos) {
-  const doc = new Docxtemplater(new PizZip(buf), { paragraphLoop: true, linebreaks: true, nullGetter: () => '' });
+  const doc = new Docxtemplater(normalizar(buf), { paragraphLoop: true, linebreaks: true, nullGetter: () => '' });
   doc.render(datos);
   return doc.getZip().generate({ type: 'nodebuffer', compression: 'DEFLATE' });
 }
@@ -100,8 +104,7 @@ function validar(clave, buf) {
   try { zip = new PizZip(buf); } catch (e) { return 'El archivo no es un documento de Word (.docx) válido.'; }
   if (!zip.file('word/document.xml')) return 'El archivo no es un documento de Word (.docx) válido.';
   try {
-    const ejemplo = Object.fromEntries(CATALOGO[clave].campos.map(c => [c[0], c[2]]));
-    llenar(buf, ejemplo);
+    llenar(buf, documentos.ejemplo(clave));
     return null;
   } catch (e) {
     const errores = (e.properties && e.properties.errors) || [e];
@@ -121,9 +124,9 @@ function validar(clave, buf) {
 // Campos que la plantilla usa y que el sistema no conoce (posibles errores de escritura).
 function camposDesconocidos(clave, buf) {
   try {
-    const texto = new Docxtemplater(new PizZip(buf), { paragraphLoop: true, linebreaks: true }).getFullText();
+    const texto = new Docxtemplater(normalizar(buf), { paragraphLoop: true, linebreaks: true }).getFullText();
     const usados = [...new Set((texto.match(/\{([^{}]+)\}/g) || []).map(t => t.slice(1, -1).trim()))];
-    const conocidos = new Set(CATALOGO[clave].campos.map(c => c[0]));
+    const conocidos = documentos.camposValidos(clave);
     return usados.filter(u => !conocidos.has(u));
   } catch (e) { return []; }
 }

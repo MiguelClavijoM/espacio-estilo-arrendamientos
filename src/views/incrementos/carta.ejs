@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Carta de incremento — <%= c.arrendatario_nombre %></title>
+  <title>Carta de incremento — <%= f.arrendatario_nombre %></title>
   <link rel="stylesheet" href="/css/contrato.css">
   <style>
     @page { size: Letter; margin: 18mm 22mm 16mm 22mm; @bottom-right { content: none; } }
@@ -41,26 +41,26 @@
   <div class="cont">
     <div class="logo"><img src="/img/logo.png" alt="<%= empresa.nombre %>"></div>
 
-    <p class="izq" style="margin-top:10px;"><%= c.ciudad %>, <%= c.fecha_hoy %></p>
+    <p class="izq" style="margin-top:10px;"><%= f.ciudad %>, <%= f.fecha_hoy %></p>
     <p class="izq" style="margin-top:18px;">Señor (a)<br>
-      <%= c.arrendatario_nombre %><br>
-      <%= c.inmueble_direccion %><br>
-      <%= c.ciudad %>, Quindío</p>
+      <%= f.arrendatario_nombre %><br>
+      <%= f.inmueble_direccion %><br>
+      <%= f.ciudad %>, Quindío</p>
 
     <p class="izq" style="margin:18px 0 14px;">Ref: Notificación Incremento del canon de arrendamiento</p>
 
-    <p>Por medio de la presente, se informa que, a partir del <%= c.fecha_efectiva %> hasta el <%= c.fecha_fin_vigencia %>, se incrementa en un <%= c.porcentaje %>%<%= c.texto_ipc %> el canon mensual de arrendamiento correspondiente al inmueble de la <%= c.inmueble_direccion %> en <%= c.ciudad %>, quedando en <%= c.canon_nuevo_letras %> (<%= c.canon_nuevo %>).</p>
+    <p>Por medio de la presente, se informa que, a partir del <%= f.fecha_efectiva %> hasta el <%= f.fecha_fin_vigencia %>, se incrementa en un <%= f.porcentaje %>%<%= f.texto_ipc %> el canon mensual de arrendamiento correspondiente al inmueble de la <%= f.inmueble_direccion %> en <%= f.ciudad %>, quedando en <%= f.canon_nuevo_letras %> (<%= f.canon_nuevo %>).</p>
 
-    <p style="margin-top:26px;">Cualquier inquietud favor comunicarse al número <%= c.empresa_telefono %> de la ciudad de <%= c.ciudad %> Quindío.</p>
+    <p style="margin-top:26px;">Cualquier inquietud favor comunicarse al número <%= f.empresa_telefono %> de la ciudad de <%= f.ciudad %> Quindío.</p>
 
     <p class="izq" style="margin-top:26px;">Cordialmente,</p>
-    <p class="izq">Administrador, <%= c.empresa_nombre %></p>
+    <p class="izq">Administrador, <%= f.empresa_nombre %></p>
 
     <div class="firma-c">
       <div class="linea-f"></div>
-      <div>NOMBRE: <%= c.representante %></div>
-      <div>C.C. <%= c.representante_cedula %></div>
-      <div>DE: <%= c.representante_expedicion %></div>
+      <div>NOMBRE: <%= f.representante %></div>
+      <div>C.C. <%= f.representante_cedula %></div>
+      <div>DE: <%= f.representante_expedicion %></div>
     </div>
   </div>
 </div>

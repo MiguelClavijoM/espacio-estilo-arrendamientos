@@ -1,6 +1,8 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Plantillas de documentos</h1></div>
-<p class="note">Modifique el texto y el diseño de las cartas en Word, sin depender del programador.</p>
+<p class="note">Aquí puede cambiar el texto y el diseño de los contratos y las cartas en Word usted mismo, sin necesidad de contactar a Soporte. Si no logra hacerlo, comuníquese con Soporte y le ayudamos.</p>
+
+<div class="alerta alerta-aviso"><b>Importante:</b> no cambie lo que está entre llaves, por ejemplo <code>{arrendatario_nombre}</code>. Son los campos donde el sistema escribe los datos. Si borra una llave, cambia una letra o agrega espacios dentro, <b>la plantilla no será aceptada</b>. Puede cambiar todo el texto que está por fuera de las llaves.</div>
 
 <% if (ok) { %><div class="alerta alerta-ok"><%= ok %></div><% } %>
 <% if (error) { %><div class="alerta alerta-error"><%= error %></div><% } %>
@@ -22,8 +24,8 @@
   <ol class="pasos">
     <li><span>1</span><div><b>Descargue la plantilla</b><br><small>Trae los campos entre llaves, por ejemplo <code>{arrendatario_nombre}</code>.</small>
       <div class="pasos-btns"><a class="btn btn-sec btn-small" href="/plantillas/<%= p.clave %>/base">Plantilla base</a><% if (p.propia) { %> <a class="btn btn-sec btn-small" href="/plantillas/<%= p.clave %>/actual">Plantilla actual</a><% } %></div></div></li>
-    <li><span>2</span><div><b>Edítela en Word</b><br><small>Cambie textos, logo, letra y márgenes. Puede mover los campos o quitarlos, pero escríbalos igual, con sus dos llaves.</small></div></li>
-    <li><span>3</span><div><b>Súbala</b><br><small>El sistema revisa que los campos estén bien escritos antes de guardarla.</small>
+    <li><span>2</span><div><b>Edítela en Word</b><br><small>Cambie textos, logo, letra y márgenes. Puede mover un campo de lugar o quitarlo, pero no cambie lo que está entre <code>{ }</code>.</small></div></li>
+    <li><span>3</span><div><b>Súbala</b><br><small>El sistema revisa los campos antes de guardarla. Si alguno fue modificado, la rechaza y le dice cuál.</small>
       <form class="pl-subir" method="POST" action="/plantillas/<%= p.clave %>" enctype="multipart/form-data">
         <input type="file" name="archivo" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
         <button class="btn btn-small" type="submit">Subir plantilla</button>
@@ -43,11 +45,18 @@
   <% } %>
 
   <details class="pl-campos">
-    <summary>Campos disponibles (<%= p.campos.length %>)</summary>
+    <summary>Campos disponibles (<%= p.campos.length + (p.lista ? p.lista.campos.length : 0) %>)</summary>
     <table class="no-buscador">
       <tr><th>Campo</th><th>Qué contiene</th><th>Ejemplo</th></tr>
       <% p.campos.forEach(([k, d, e]) => { %><tr><td><code>{<%= k %>}</code></td><td><%= d %></td><td><%= e %></td></tr><% }) %>
     </table>
+    <% if (p.lista) { %>
+    <p class="note" style="margin-top:12px"><b>Bloque que se repite:</b> <%= p.lista.descripcion %> No borre <code>{#<%= p.lista.nombre %>}</code> ni <code>{/<%= p.lista.nombre %>}</code>.</p>
+    <table class="no-buscador">
+      <tr><th>Campo</th><th>Qué contiene</th><th>Ejemplo</th></tr>
+      <% p.lista.campos.forEach(([k, d, e]) => { %><tr><td><code>{<%= k %>}</code></td><td><%= d %></td><td><%= e %></td></tr><% }) %>
+    </table>
+    <% } %>
   </details>
 </section>
 <% }) %>

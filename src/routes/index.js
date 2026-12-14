@@ -202,27 +202,16 @@ router.delete('/contratos/:id', h(async (req, res) => {
   res.redirect('/contratos');
 }));
 
-// ---------- PDF de contratos (arrendamiento y administración/mandato) ----------
+// ---------- PDF / Word de contratos (arrendamiento y administración/mandato) ----------
+// Con ?formato=word se descarga en Word: con la plantilla propia de la inmobiliaria si subió una.
 router.get('/contratos/:id/pdf', h(async (req, res, next) => {
   const c = await repo.contratos.find(req.params.id);
   if (!c) return res.status(404).send('Contrato no encontrado');
-  const L = require('../services/letras');
-  const E = require('../config/empresa');
   const tipo = c.tipo_contrato || 'Arrendamiento';
-  if (tipo === 'Mandato') {
-    const [prop, todosInm, servs] = await Promise.all([repo.propietarios.find(c.propietario_id), repo.inmuebles.all(), repo.servicios.all()]);
-    const inms = (c.inmuebles_ids || []).map(id => todosInm.find(i => i.id === id)).filter(Boolean);
-    const servicios = servs.filter(s => (c.inmuebles_ids || []).includes(s.inmueble_id));
-    return word.salida(req, res, next, 'contratos/pdf/mandato', { c, prop: prop || {}, inms, servicios, L, E }, `Contrato_Administracion_${c.numero || c.id}`);
-  }
-  if (tipo === 'Arrendamiento') {
-    const [arr, inm] = await Promise.all([repo.arrendatarios.find(c.arrendatario_id), repo.inmuebles.find(c.inmueble_id)]);
-    const a = arr || {};
-    const cods = (a.codeudores && a.codeudores.length) ? a.codeudores
-      : (a.codeudor_nombre ? [{ nombre: a.codeudor_nombre, documento: a.codeudor_documento, expedicion: '', telefono: a.codeudor_telefono, correo: a.codeudor_correo }] : []);
-    return word.salida(req, res, next, 'contratos/pdf/arrendamiento', { c, arr: a, inm: inm || {}, cods, L, E }, `Contrato_Arrendamiento_${c.numero || c.id}`);
-  }
-  res.status(404).send('Aún no hay formato de PDF para este tipo de contrato.');
+  const clave = tipo === 'Mandato' ? 'contrato-administracion' : (tipo === 'Arrendamiento' ? 'contrato-arrendamiento' : null);
+  if (!clave) return res.status(404).send('Aún no hay formato de PDF para este tipo de contrato.');
+  const d = clave === 'contrato-administracion' ? await documentos.contratoAdministracion(c) : await documentos.contratoArrendamiento(c);
+  await entregarDocumento(req, res, next, clave, d);
 }));
 
 // ---------- Pagos (cánones y mora) ----------
@@ -287,77 +276,30 @@ router.put('/incrementos/:id', h(async (req, res) => {
   res.redirect('/incrementos');
 }));
 // Carta de comunicación del incremento al arrendatario (imprimible).
-// Campos de la carta de incremento (los mismos que ofrece la plantilla editable, ver services/plantillas.js).
-async function camposCarta(inc) {
-  const contrato = await repo.contratos.find(inc.contrato_id);
-  const [arr, inm] = await Promise.all([
-    contrato ? repo.arrendatarios.find(contrato.arrendatario_id) : null,
-    contrato ? repo.inmuebles.find(contrato.inmueble_id) : null,
-  ]);
-  const empresa = require('../config/empresa');
-  const LT = require('../services/letras');
-  const v = x => (x === undefined || x === null || String(x).trim() === '') ? '________' : String(x);
-  const fmt = (d, pad = true) => `${pad ? String(d.getUTCDate()).padStart(2, '0') : d.getUTCDate()} de ${LT.MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
-  const ini = new Date(inc.fecha + 'T12:00:00Z');
-  const fin = new Date(ini); fin.setUTCFullYear(fin.getUTCFullYear() + 1); fin.setUTCDate(fin.getUTCDate() - 1);
-  const hoyD = new Date(Date.now() - 5 * 3600 * 1000); // hora de Colombia
-  const ciudad = String(empresa.ciudad || 'Armenia').split(',')[0].trim();
-  const anioIPC = ini.getUTCFullYear() - 1;
-  const cop = n => '$' + (Math.round(Number(n) || 0)).toLocaleString('es-CO');
-  return {
-    ciudad,
-    fecha_hoy: fmt(hoyD),
-    arrendatario_nombre: v(arr && arr.nombre),
-    arrendatario_documento: v(arr && arr.documento),
-    inmueble_direccion: v(inm && inm.direccion),
-    contrato_numero: v(contrato && contrato.numero),
-    tipo_incremento: v(inc.tipo),
-    porcentaje: String(inc.porcentaje),
-    texto_ipc: /IPC/i.test(inc.tipo || '') ? ` (valor IPC del año ${anioIPC})` : '',
-    anio_ipc: String(anioIPC),
-    fecha_efectiva: fmt(ini),
-    fecha_fin_vigencia: fmt(fin, false),
-    canon_anterior: cop(inc.canon_anterior),
-    canon_nuevo: cop(inc.canon_nuevo),
-    canon_nuevo_letras: String(LT.pesosEnLetras(inc.canon_nuevo)).replace(/\s*\(\$.*$/, '').toUpperCase(),
-    empresa_nombre: empresa.nombre ? 'Espacio & Estilo Inmobiliaria' : '',
-    empresa_telefono: String(empresa.telefono || '').replace(/\D/g, ''),
-    representante: v(empresa.representante),
-    representante_cedula: v(empresa.cedula),
-    representante_expedicion: v(empresa.cedula_expedicion || ciudad + ', Quindío'),
-  };
-}
-const OPC_CARTA = { numeroPagina: false, margenes: { top: 1020, right: 1250, bottom: 900, left: 1250, header: 400, footer: 400 } };
-
 router.get('/incrementos/:id/carta', h(async (req, res, next) => {
   const inc = await repo.incrementos.find(req.params.id);
   if (!inc) return res.status(404).send('Incremento no encontrado');
-  const c = await camposCarta(inc);
-  const nombre = `Carta_Incremento_${inc.numero || inc.id}`;
-  const propia = await plantillas.leer('carta-incremento');
-  // Word con la plantilla que subió la inmobiliaria (si hay una); si no, el diseño original.
-  if (req.query.formato === 'word' && propia) {
-    const buf = plantillas.llenar(propia.buf, c);
-    res.set({
-      'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'Content-Disposition': `attachment; filename="${nombre.replace(/[^\w.-]+/g, '_')}.docx"`,
-    });
-    return res.send(buf);
-  }
-  const diasAnticipacion = Math.round((new Date(inc.fecha).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-  word.salida(req, res, next, 'incrementos/carta', { c, diasAnticipacion, personalizada: !!propia }, nombre, OPC_CARTA);
+  await entregarDocumento(req, res, next, 'carta-incremento', await documentos.cartaIncremento(inc));
 }));
 
 // ---------- Plantillas editables ----------
 const plantillas = require('../services/plantillas');
+const documentos = require('../services/documentos');
+const docxHeaders = (res, nombre) => res.set({
+  'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'Content-Disposition': `attachment; filename="${String(nombre).replace(/[^\w.-]+/g, '_')}"`,
+});
+// Entrega un documento: vista para imprimir (PDF) o Word. En Word usa la plantilla propia si existe.
+async function entregarDocumento(req, res, next, clave, d) {
+  const doc = documentos.DOCS[clave];
+  const propia = await plantillas.leer(clave);
+  if (req.query.formato === 'word' && propia) return docxHeaders(res, d.nombre + '.docx').send(plantillas.llenar(propia.buf, documentos.paraWord(d)));
+  word.salida(req, res, next, doc.vista, { ...documentos.paraVista(d), personalizada: !!propia }, d.nombre, doc.opciones);
+}
 const subirDocx = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (req, file, cb) => cb(null, /\.docx$/i.test(file.originalname)),
-});
-const docxHeaders = (res, nombre) => res.set({
-  'Content-Type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'Content-Disposition': `attachment; filename="${nombre}"`,
 });
 router.get('/plantillas', h(async (req, res) => {
   const lista = await Promise.all(Object.entries(plantillas.CATALOGO).map(async ([clave, p]) => {
@@ -366,15 +308,16 @@ router.get('/plantillas', h(async (req, res) => {
   }));
   res.render('plantillas/list', { lista, ok: req.query.ok || '', error: req.query.error || '' });
 }));
-// Plantilla base: la carta original con {campos} en lugar de los datos, lista para editar en Word.
+// Plantilla base: el documento original con {campos} en lugar de los datos, listo para editar en Word.
 router.get('/plantillas/:clave/base', h(async (req, res, next) => {
-  if (req.params.clave !== 'carta-incremento') return res.status(404).send('Plantilla no encontrada');
-  const c = Object.fromEntries(plantillas.CATALOGO['carta-incremento'].campos.map(([k]) => [k, '{' + k + '}']));
-  res.render('incrementos/carta', { c, diasAnticipacion: 99, personalizada: false }, async (err, html) => {
+  const { clave } = req.params;
+  if (!plantillas.existe(clave)) return res.status(404).send('Plantilla no encontrada');
+  const doc = documentos.DOCS[clave];
+  res.render(doc.vista, documentos.base(clave), async (err, html) => {
     if (err) return next(err);
     try {
-      const buf = await word.htmlADocx(html, { titulo: 'Plantilla carta de incremento', ...OPC_CARTA });
-      docxHeaders(res, 'Plantilla_Carta_Incremento.docx').send(buf);
+      const buf = await word.htmlADocx(html, { titulo: 'Plantilla ' + doc.titulo, ...doc.opciones });
+      docxHeaders(res, `Plantilla_${clave}.docx`).send(buf);
     } catch (e) { next(e); }
   });
 }));
@@ -393,7 +336,7 @@ router.post('/plantillas/:clave', (req, res, next) => subirDocx.single('archivo'
   const problema = plantillas.validar(clave, req.file.buffer);
   if (problema) return res.redirect('/plantillas?error=' + encodeURIComponent(problema));
   await plantillas.guardar(clave, req.file.buffer, req.file.originalname);
-  res.redirect('/plantillas?ok=' + encodeURIComponent('Plantilla guardada. Desde ahora la carta en Word usa su diseño.'));
+  res.redirect('/plantillas?ok=' + encodeURIComponent('Plantilla guardada. Desde ahora este documento en Word usa su diseño.'));
 }));
 router.post('/plantillas/:clave/restaurar', h(async (req, res) => {
   if (!plantillas.existe(req.params.clave)) return res.status(404).send('Plantilla no encontrada');
