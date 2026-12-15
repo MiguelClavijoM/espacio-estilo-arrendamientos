@@ -25,8 +25,8 @@
         <form method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/suscripcion" class="pl-sus-form">
           <label>Plan<select name="plan"><% planes.PLANES.forEach(p => { %><option value="<%= p.id %>" <%= s && s.plan === p.id ? 'selected' : '' %>><%= p.nombre %><%= p.maxInmuebles ? ' (hasta ' + p.maxInmuebles + ')' : '' %></option><% }) %></select></label>
           <label>Ciclo<select name="ciclo"><% Object.entries(planes.CICLOS).forEach(([k, v]) => { %><option value="<%= k %>" <%= s && s.ciclo === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
-          <label>Estado<select name="estado"><% Object.entries(planes.ESTADOS).forEach(([k, v]) => { %><option value="<%= k %>" <%= (s ? s.estado : 'prueba') === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
-          <label>Vence<input type="date" name="vence" value="<%= s && s.vence || '' %>"></label>
+          <label>Estado<select name="estado" onchange="this.form.vence.disabled = this.value === 'cortesia'"><% Object.entries(planes.ESTADOS).forEach(([k, v]) => { %><option value="<%= k %>" <%= (s ? s.estado : 'prueba') === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
+          <label>Vence<input type="date" name="vence" value="<%= s && s.vence || '' %>" <%= s && s.estado === 'cortesia' ? 'disabled' : '' %>></label>
           <label class="pl-sus-ancho">Notas<input name="notas" maxlength="300" value="<%= s && s.notas || '' %>" placeholder="Ej.: pagó por transferencia"></label>
           <p class="hint pl-sus-ancho">Para un pago use «Registrar pago». Aquí se corrige el plan; si deja «Vence» vacío se calcula desde hoy. Cortesía no vence.</p>
           <button class="btn btn-small" type="submit">Guardar plan</button>
