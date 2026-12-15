@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Planes y precios — Sistema de gestión de arrendamientos</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="login-body precios-body">
+  <header class="precios-cab">
+    <h1>Planes y precios</h1>
+    <p>Sistema de gestión de arrendamientos para inmobiliarias: inmuebles, propietarios, arrendatarios, contratos, pagos, incrementos, mantenimientos y documentos en Word y PDF con su propia marca.</p>
+    <p class="precios-sub">Pruébelo gratis <%= planes.DIAS_PRUEBA %> días. El plan anual cuesta 10 meses: <b>2 meses gratis</b>.</p>
+  </header>
+
+  <div class="precios-grid">
+    <% planes.PLANES.forEach(p => { %>
+    <section class="precio<%= p.id === 'estandar' ? ' precio-destacado' : '' %>">
+      <% if (p.id === 'estandar') { %><span class="precio-etiqueta">El más elegido</span><% } %>
+      <h2><%= p.nombre %></h2>
+      <p class="precio-limite"><%= p.maxInmuebles ? 'Hasta ' + p.maxInmuebles + ' inmuebles' : 'Más de 300 inmuebles' %></p>
+      <% if (p.precioMensual) { %>
+        <p class="precio-valor"><%= cop(p.precioMensual) %><small> / mes</small></p>
+        <p class="precio-anual">o <%= cop(p.precioAnual) %> al año</p>
+      <% } else { %>
+        <p class="precio-valor precio-medida">A convenir</p>
+        <p class="precio-anual">Precio según su operación</p>
+      <% } %>
+    </section>
+    <% }) %>
+  </div>
+
+  <section class="precios-incluye">
+    <h2>Todos los planes incluyen</h2>
+    <ul>
+      <li>Usuarios con acceso seguro y datos separados de otras inmobiliarias</li>
+      <li>Contratos de arrendamiento y de administración en Word y PDF</li>
+      <li>Plantillas de Word editables con su logo y sus datos</li>
+      <li>Control de pagos, cánones, incrementos y próximos vencimientos</li>
+      <li>Mantenimientos, servicios públicos y prediales</li>
+      <li>Soporte para empezar y resolver dudas</li>
+    </ul>
+    <p class="note">Precios en pesos colombianos. El límite cuenta los inmuebles registrados: si necesita más, cambia de plan cuando quiera.</p>
+  </section>
+
+  <section class="precios-contacto">
+    <h2>¿Quiere empezar?</h2>
+    <% if (contacto.correo || contacto.whatsapp) { %>
+      <%- include('partials/contacto', { contacto }) %>
+    <% } else { %>
+      <p>Comuníquese con Soporte para crear su cuenta de prueba.</p>
+    <% } %>
+    <a class="precios-volver" href="/login">Ya tengo cuenta: ingresar</a>
+  </section>
+</body>
+</html>

@@ -1,23 +1,48 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Inmobiliarias</h1><a class="btn" href="#nueva" onclick="document.getElementById('nueva').open=true">+ Nueva inmobiliaria</a></div>
-<p class="note">Panel del SUPERUSUARIO. Cada inmobiliaria ve solo sus propios datos, plantillas y logo. «Entrar como soporte» abre la inmobiliaria para ayudarle; queda registrado en la auditoría.</p>
+<p class="note">Panel del SUPERUSUARIO. Cada inmobiliaria ve solo sus propios datos, plantillas y logo. «Entrar como soporte» abre la inmobiliaria para ayudarle; queda registrado en la auditoría. Cuando una inmobiliaria le pague, use «Registrar pago»: suma un mes o un año a su plan. <a href="/precios" target="_blank">Ver página de precios</a></p>
 
 <% if (ok) { %><div class="alerta alerta-ok"><%= ok %></div><% } %>
 <% if (error) { %><div class="alerta alerta-error"><%= error %></div><% } %>
 
 <table class="no-buscador">
-  <tr><th>Inmobiliaria</th><th>Estado</th><th>Administrador</th><th>Contratos</th><th>Inmuebles</th><th>Creada</th><th class="actions">Acciones</th></tr>
+  <tr><th>Inmobiliaria</th><th>Acceso</th><th>Plan</th><th>Uso</th><th class="actions">Acciones</th></tr>
   <% lista.forEach(i => { %>
   <tr>
-    <td><b><%= i.nombre || '(sin nombre)' %></b><% if (i.principal) { %> <span class="badge badge-gris">Principal</span><% } %><% if (i.nit || i.ciudad) { %><br><small class="note"><%= [i.nit && 'NIT ' + i.nit, i.ciudad].filter(Boolean).join(' · ') %></small><% } %></td>
-    <td><% if (i.estado === 'suspendida') { %><span class="badge badge-danger">Suspendida</span><% } else { %><span class="badge badge-ok">Activa</span><% } %></td>
-    <td><%= i.admins.length ? i.admins.join(', ') : '—' %></td>
-    <td><%= i.contratos %></td>
-    <td><%= i.inmuebles %></td>
-    <td class="nw"><%= i.creado ? String(i.creado).slice(0, 10) : '—' %></td>
+    <td><b><%= i.nombre || '(sin nombre)' %></b><% if (i.principal) { %> <span class="badge badge-gris">Principal</span><% } %><% if (i.nit || i.ciudad) { %><br><small class="note"><%= [i.nit && 'NIT ' + i.nit, i.ciudad].filter(Boolean).join(' · ') %></small><% } %>
+      <br><small class="note">Administrador: <%= i.admins.length ? i.admins.join(', ') : '—' %><%= i.creado ? ' · creada ' + String(i.creado).slice(0, 10) : '' %></small></td>
+    <td><% if (i.estado === 'suspendida') { %><span class="badge badge-danger">Suspendida</span><% } else if (!i.acceso.permitido) { %><span class="badge badge-danger"><%= i.acceso.motivo === 'prueba' ? 'Prueba terminada' : 'Vencida' %></span><% } else { %><span class="badge badge-ok">Activa</span><% } %></td>
+    <td class="pl-plan">
+      <% const s = i.suscripcion; %>
+      <% if (!s) { %><span class="badge badge-gris">Sin plan</span><br><small class="note">Entra sin límite hasta que le asigne uno.</small>
+      <% } else { %>
+        <b><%= i.plan ? i.plan.nombre : s.plan %></b> <span class="badge <%= s.estado === 'activa' ? (i.acceso.enGracia ? 'badge-warn' : i.acceso.permitido ? 'badge-ok' : 'badge-danger') : s.estado === 'prueba' ? 'badge-warn' : 'badge-gris' %>"><%= i.acceso.enGracia ? 'En gracia' : planes.ESTADOS[s.estado] %></span>
+        <br><small class="note"><% if (s.estado === 'cortesia') { %>No vence<% } else { %><%= planes.CICLOS[s.ciclo] %> · <%= i.acceso.diasRestantes >= 0 ? 'vence' : 'venció' %> <%= s.vence %><% if (i.acceso.diasRestantes != null) { %> (<%= i.acceso.diasRestantes >= 0 ? (i.acceso.diasRestantes === 0 ? 'hoy' : 'faltan ' + i.acceso.diasRestantes + ' d') : 'hace ' + (-i.acceso.diasRestantes) + ' d' %>)<% } %><% } %></small>
+        <% if (s.notas) { %><br><small class="note"><%= s.notas %></small><% } %>
+      <% } %>
+      <% if (!i.principal) { %>
+      <details class="pl-sus">
+        <summary>Cambiar plan</summary>
+        <form method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/suscripcion" class="pl-sus-form">
+          <label>Plan<select name="plan"><% planes.PLANES.forEach(p => { %><option value="<%= p.id %>" <%= s && s.plan === p.id ? 'selected' : '' %>><%= p.nombre %><%= p.maxInmuebles ? ' (hasta ' + p.maxInmuebles + ')' : '' %></option><% }) %></select></label>
+          <label>Ciclo<select name="ciclo"><% Object.entries(planes.CICLOS).forEach(([k, v]) => { %><option value="<%= k %>" <%= s && s.ciclo === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
+          <label>Estado<select name="estado"><% Object.entries(planes.ESTADOS).forEach(([k, v]) => { %><option value="<%= k %>" <%= (s ? s.estado : 'prueba') === k ? 'selected' : '' %>><%= v %></option><% }) %></select></label>
+          <label>Vence<input type="date" name="vence" value="<%= s && s.vence || '' %>"></label>
+          <label class="pl-sus-ancho">Notas<input name="notas" maxlength="300" value="<%= s && s.notas || '' %>" placeholder="Ej.: pagó por transferencia"></label>
+          <p class="hint pl-sus-ancho">Para un pago use «Registrar pago». Aquí se corrige el plan; si deja «Vence» vacío se calcula desde hoy. Cortesía no vence.</p>
+          <button class="btn btn-small" type="submit">Guardar plan</button>
+        </form>
+      </details>
+      <% } %>
+    </td>
+    <td class="nw"><%= i.inmuebles %><%= i.max != null ? ' / ' + i.max : '' %> inmuebles<% if (i.max != null && i.inmuebles >= i.max) { %> <span class="badge badge-warn">Lleno</span><% } %><br><small class="note"><%= i.contratos %> contrato<%= i.contratos === 1 ? '' : 's' %></small></td>
     <td class="actions"><div class="acc-pl">
       <form class="inline" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/soporte"><button class="btn btn-small" type="submit">Entrar como soporte</button></form>
       <% if (!i.principal) { %>
+        <form class="inline pl-renovar" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/renovar" onsubmit="return confirm('¿Registrar el pago de «<%= String(i.nombre).replace(/[\'"\\]/g, '') %>»? El plan queda activo un periodo más.');">
+          <select name="ciclo" aria-label="Periodo pagado"><option value="mensual" <%= i.suscripcion && i.suscripcion.ciclo === 'anual' ? '' : 'selected' %>>1 mes</option><option value="anual" <%= i.suscripcion && i.suscripcion.ciclo === 'anual' ? 'selected' : '' %>>1 año</option></select>
+          <button class="btn btn-small btn-ok" type="submit">Registrar pago</button>
+        </form>
         <% if (i.estado === 'suspendida') { %>
         <form class="inline" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/estado"><input type="hidden" name="estado" value="activa"><button class="btn btn-small btn-ok" type="submit">Activar</button></form>
         <% } else { %>
@@ -40,11 +65,30 @@
     <div><label>Teléfono</label><input name="telefono" value="<%= form.telefono || '' %>"></div>
     <div><label>Correo</label><input name="correo" type="email" value="<%= form.correo || '' %>"></div>
     <div><label>Representante legal</label><input name="representante" value="<%= form.representante || '' %>"></div>
+    <p class="form-sub">Plan</p>
+    <div><label>Plan</label><select name="plan"><% planes.PLANES.forEach(p => { %><option value="<%= p.id %>" <%= (form.plan || 'basico') === p.id ? 'selected' : '' %>><%= p.nombre %><%= p.maxInmuebles ? ' — hasta ' + p.maxInmuebles + ' inmuebles' : ' — sin límite' %></option><% }) %></select></div>
+    <div><label>Ciclo de pago</label><select name="ciclo"><% Object.entries(planes.CICLOS).forEach(([k, v]) => { %><option value="<%= k %>" <%= (form.ciclo || 'mensual') === k ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+    <div><label>Empieza en</label><select name="estado_suscripcion">
+      <option value="prueba" <%= (form.estado_suscripcion || 'prueba') === 'prueba' ? 'selected' : '' %>>Prueba gratis de <%= planes.DIAS_PRUEBA %> días</option>
+      <option value="activa" <%= form.estado_suscripcion === 'activa' ? 'selected' : '' %>>Activa (ya pagó el primer periodo)</option>
+      <option value="cortesia" <%= form.estado_suscripcion === 'cortesia' ? 'selected' : '' %>>Cortesía (no vence)</option>
+    </select></div>
     <p class="form-sub">Primer usuario administrador</p>
     <div><label>Nombre</label><input name="admin_nombre" value="<%= form.admin_nombre || '' %>" required></div>
     <div><label><%= firebase ? 'Correo (con este entra)' : 'Usuario' %></label><input name="admin_usuario" value="<%= form.admin_usuario || '' %>" required minlength="3" <%- firebase ? 'type="email"' : 'autocapitalize="off"' %>></div>
     <div><label>Contraseña temporal</label><input name="admin_clave" type="password" minlength="10" autocomplete="new-password" <%= firebase ? '' : 'required' %>><div class="hint">Mínimo 10 caracteres. Entréguela al administrador para su primer ingreso.<%= firebase ? ' Si el correo ya tiene cuenta, se deja vacía y conserva su contraseña.' : '' %></div></div>
     <div class="form-acciones"><span class="note" style="margin:0">Después podrá completar sus datos, logo y plantillas entrando como soporte.</span><button class="btn" type="submit">Crear inmobiliaria</button></div>
+  </form>
+</details>
+
+<details class="plantilla pl-nueva" id="contacto">
+  <summary><h2>Contacto de Soporte</h2></summary>
+  <p class="note">Aparece en la página de precios y en los avisos de vencimiento y bloqueo que ven las inmobiliarias.</p>
+  <form method="POST" action="/plataforma/contacto" class="form-grid pl-form">
+    <div><label>Nombre</label><input name="nombre" value="<%= contacto.nombre %>" maxlength="120"></div>
+    <div><label>Correo</label><input name="correo" type="email" value="<%= contacto.correo %>" maxlength="120"></div>
+    <div><label>WhatsApp</label><input name="whatsapp" value="<%= contacto.whatsapp %>" maxlength="20" placeholder="Ej.: 573001234567"><div class="hint">Con indicativo del país, sin espacios.</div></div>
+    <div class="form-acciones"><span></span><button class="btn" type="submit">Guardar contacto</button></div>
   </form>
 </details>
 

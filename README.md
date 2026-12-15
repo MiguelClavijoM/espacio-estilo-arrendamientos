@@ -99,6 +99,8 @@ Las credenciales del proyecto de los estudiantes **no** se incluyen en el reposi
 
 **Varias inmobiliarias.** Cada registro guarda `inmobiliaria_id`; los que no lo tienen son de la inmobiliaria principal (Espacio & Estilo), así los datos existentes no se migran. El SUPERUSUARIO crea inmobiliarias con su primer administrador, las suspende o activa, y puede «Entrar como soporte» (queda en la colección `auditoria`). Cada inmobiliaria tiene sus propios datos (colección `configuracion`), logo y plantillas.
 
+**Planes y suscripción** (`src/services/planes.js`). Cada inmobiliaria creada tiene un plan por cantidad de inmuebles registrados (Básico 30, Estándar 80, Profesional 150, Empresarial 300 y A la medida) con ciclo mensual o anual (el anual cuesta 10 meses). Estados: prueba (30 días gratis), activa (vence al final del periodo pagado, con 5 días de gracia) y cortesía (no vence; la principal siempre es de cortesía). Desde 7 días antes del vencimiento los usuarios ven un aviso; al vencer no pueden entrar. Al llegar al límite del plan no se registran más inmuebles. El SUPERUSUARIO registra los pagos con «Registrar pago» y corrige el plan con «Cambiar plan». Los precios se cambian en `PLANES` y se publican en `/precios`. El contacto de Soporte que ven las inmobiliarias se edita en el panel.
+
 Variables de entorno opcionales: `SESSION_SECRET` (firma de la cookie de sesión), `MORA_TASA_MENSUAL` (tasa de interés de mora, 1,5 por defecto), `SEED_DATOS=si` (carga datos de ejemplo en Firestore) y `STORAGE_BUCKET` (almacenamiento de fotos).
 
 Los datos personales de la empresa (`src/config/empresa.privada.json`) y la configuración web de Firebase (`src/config/firebase.web.json`) no se suben a GitHub. Hay archivos `*.ejemplo.json` como guía.

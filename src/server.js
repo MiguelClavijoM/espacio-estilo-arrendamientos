@@ -59,10 +59,14 @@ app.use((req, res, next) => {
   if (!inm) { res.locals.logo = null; return next(); }
   ctx.correr(inm, async () => {
     try {
-      if (!req.session.plataforma && await inmobiliariasSvc.estado(inm) !== 'activa') {
+      // Suspendida, prueba terminada o plan vencido: se cierra la sesión (el SUPERUSUARIO en soporte sí entra).
+      const acceso = await inmobiliariasSvc.acceso(inm);
+      if (!req.session.plataforma && !acceso.permitido) {
         req.session = null;
-        return res.redirect('/login?suspendida=1');
+        return res.redirect('/login?bloqueo=' + encodeURIComponent(acceso.motivo || 'suspendida'));
       }
+      res.locals.avisoPlan = acceso.aviso || (req.session.plataforma && !acceso.permitido ? acceso.mensaje : null);
+      res.locals.contactoSoporte = res.locals.avisoPlan && !req.session.plataforma ? await inmobiliariasSvc.contacto() : null;
       await Promise.all([empresaSvc.cargar(), logoSvc.cargar()]);
       res.locals.logo = logoSvc.url();
       next();

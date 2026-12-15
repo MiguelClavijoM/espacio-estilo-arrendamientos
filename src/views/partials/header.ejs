@@ -55,4 +55,7 @@
     <div class="banda-soporte"><span>Modo soporte: está viendo <b><%= usuario.soporteNombre || 'la inmobiliaria' %></b> como SUPERUSUARIO.</span>
       <form method="POST" action="/plataforma/salir-soporte"><button class="btn btn-small" type="submit">Volver al panel</button></form></div>
     <% } %>
+    <% if (typeof avisoPlan !== 'undefined' && avisoPlan) { %>
+    <div class="banda-plan"><span><%= avisoPlan %></span><% if (contactoSoporte && (contactoSoporte.correo || contactoSoporte.whatsapp)) { %><%- include('contacto', { contacto: contactoSoporte }) %><% } %></div>
+    <% } %>
     <main class="container">

@@ -1,5 +1,9 @@
 <%- include('../partials/header') %>
 <div class="toolbar"><h1>Inmuebles</h1><a class="btn" href="/inmuebles/nuevo">+ Nuevo inmueble</a></div>
+<% if (uso.max != null) { %>
+<% if (limite || !uso.cabe) { %><div class="alerta alerta-aviso">Su plan <b><%= uso.plan ? uso.plan.nombre : '' %></b> permite hasta <b><%= uso.max %></b> inmuebles y ya tiene <%= uso.usados %>. Para registrar más, comuníquese con Soporte y cambie a un plan mayor (<a href="/precios" target="_blank">ver planes</a>).</div>
+<% } else { %><p class="note">Plan <%= uso.plan ? uso.plan.nombre : '' %>: <%= uso.usados %> de <%= uso.max %> inmuebles.</p><% } %>
+<% } %>
 <table>
   <tr><th class="col-mas"></th><th>N.° inmueble</th><th>Dirección</th><th>Tipo</th><th>Propietario</th><th>Estado</th><th>Valor ref.</th><th>Observaciones</th><th>Fotos</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>

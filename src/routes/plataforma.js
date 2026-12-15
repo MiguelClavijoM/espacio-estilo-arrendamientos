@@ -3,31 +3,31 @@
 const express = require('express');
 const inmobiliarias = require('../services/inmobiliarias');
 const auth = require('../services/auth');
+const planes = require('../services/planes');
 const router = express.Router();
 
 const h = fn => (req, res, next) => fn(req, res, next).catch(next);
 const volver = (res, tipo, msg) => res.redirect('/plataforma?' + tipo + '=' + encodeURIComponent(msg));
 
-router.get('/', h(async (req, res) => {
-  const [lista, auditoria] = await Promise.all([inmobiliarias.listar(), inmobiliarias.auditoriaReciente(30)]);
-  const nombres = Object.fromEntries(lista.map(i => [i.id, i.nombre]));
+// Datos del panel; «extra» sobrescribe (mensajes y formulario devuelto tras un error).
+async function panel(res, extra = {}) {
+  const [lista, auditoria, contacto] = await Promise.all([inmobiliarias.listar(), inmobiliarias.auditoriaReciente(30), inmobiliarias.contacto()]);
   res.render('plataforma/index', {
-    lista, auditoria, nombres, firebase: auth.usaFirebase(),
-    ok: req.query.ok || '', error: req.query.error || '', form: {},
+    lista, auditoria, contacto, nombres: Object.fromEntries(lista.map(i => [i.id, i.nombre])), firebase: auth.usaFirebase(),
+    planes, hoy: planes.hoy(), ok: '', error: '', form: {}, ...extra,
   });
-}));
+}
+
+router.get('/', h(async (req, res) => panel(res, { ok: req.query.ok || '', error: req.query.error || '' })));
 
 router.post('/inmobiliarias', h(async (req, res) => {
   try {
     const r = await inmobiliarias.crear(req.body, req.session);
     volver(res, 'ok', `Inmobiliaria «${String(req.body.nombre).trim()}» creada.` + (r.enlazado ? ' El correo ya tenía cuenta: conserva su contraseña actual.' : ' Entregue al administrador su usuario y contraseña temporal.'));
   } catch (e) {
-    const [lista, auditoria] = await Promise.all([inmobiliarias.listar(), inmobiliarias.auditoriaReciente(30)]);
     const { admin_clave, ...form } = req.body; // la contraseña no se devuelve al formulario
-    res.status(400).render('plataforma/index', {
-      lista, auditoria, nombres: Object.fromEntries(lista.map(i => [i.id, i.nombre])), firebase: auth.usaFirebase(),
-      ok: '', error: e.message, form, abrirForm: true,
-    });
+    res.status(400);
+    await panel(res, { error: e.message, form, abrirForm: true });
   }
 }));
 
@@ -35,6 +35,27 @@ router.post('/inmobiliarias/:id/estado', h(async (req, res) => {
   try {
     await inmobiliarias.cambiarEstado(req.params.id, req.body.estado, req.session);
     volver(res, 'ok', req.body.estado === 'suspendida' ? 'Inmobiliaria suspendida: sus usuarios ya no pueden entrar.' : 'Inmobiliaria activada.');
+  } catch (e) { volver(res, 'error', e.message); }
+}));
+
+router.post('/inmobiliarias/:id/suscripcion', h(async (req, res) => {
+  try {
+    await inmobiliarias.cambiarSuscripcion(req.params.id, req.body, req.session);
+    volver(res, 'ok', 'Suscripción actualizada.');
+  } catch (e) { volver(res, 'error', e.message); }
+}));
+
+router.post('/inmobiliarias/:id/renovar', h(async (req, res) => {
+  try {
+    const s = await inmobiliarias.renovar(req.params.id, req.body.ciclo, req.session);
+    volver(res, 'ok', `Pago registrado: el plan queda activo hasta el ${s.vence}.`);
+  } catch (e) { volver(res, 'error', e.message); }
+}));
+
+router.post('/contacto', h(async (req, res) => {
+  try {
+    await inmobiliarias.guardarContacto(req.body, req.session);
+    volver(res, 'ok', 'Contacto de Soporte guardado.');
   } catch (e) { volver(res, 'error', e.message); }
 }));
 

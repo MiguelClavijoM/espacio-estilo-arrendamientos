@@ -1,0 +1,6 @@
+<%# Contacto de Soporte (configurado por el SUPERUSUARIO en /plataforma). %>
+<p class="contacto-soporte"><b><%= contacto.nombre || 'Soporte' %>:</b>
+  <% if (contacto.whatsapp) { %><a href="https://wa.me/<%= String(contacto.whatsapp).replace(/\D/g, '') %>" target="_blank" rel="noopener">WhatsApp <%= contacto.whatsapp %></a><% } %>
+  <% if (contacto.whatsapp && contacto.correo) { %> · <% } %>
+  <% if (contacto.correo) { %><a href="mailto:<%= contacto.correo %>"><%= contacto.correo %></a><% } %>
+</p>

@@ -15,6 +15,9 @@
       <div class="login-error">Aún no hay un usuario creado. Ejecute <code>npm run crear-admin</code> en el servidor.</div>
     <% } %>
     <div class="login-error" id="login-error" <%- error ? '' : 'style="display:none"' %>><%= error || '' %></div>
+    <% if (typeof contacto !== 'undefined' && contacto && (contacto.correo || contacto.whatsapp)) { %>
+    <%- include('partials/contacto', { contacto }) %>
+    <% } %>
     <input type="hidden" name="next" value="<%= next %>">
     <% if (fb) { %>
     <label>Correo</label>
@@ -26,6 +29,7 @@
     <label>Contraseña</label>
     <input name="clave" type="password" autocomplete="current-password" required>
     <button class="btn" type="submit" id="btn-entrar">Ingresar</button>
+    <a class="login-precios" href="/precios">Planes y precios para inmobiliarias</a>
   </form>
   <footer class="login-pie">
     <strong>Sistema de información para la gestión integral de arrendamientos</strong>

@@ -2,26 +2,33 @@ const express = require('express');
 const auth = require('../services/auth');
 const store = require('../db/datastore');
 const fb = require('../config/firebaseWeb'); // null si no está configurado
+const inmobiliarias = require('../services/inmobiliarias');
+const planes = require('../services/planes');
 const router = express.Router();
 
 // Con Firebase Authentication (igual que el panel de TNM): correo/contraseña en Firebase y el servidor valida el token.
 const usaFirebase = () => !!fb && store.name === 'firestore';
 const publico = () => (usaFirebase() ? { apiKey: fb.apiKey, authDomain: fb.authDomain, projectId: fb.projectId, appId: fb.appId } : null);
 
-// Mensaje si la inmobiliaria del usuario está suspendida o ya no existe (null si puede entrar).
+// Mensaje si la inmobiliaria del usuario está suspendida, venció su plan o ya no existe (null si puede entrar).
 async function inmobiliariaBloqueada(u) {
   if (u.rol === 'plataforma') return null;
-  const e = await require('../services/inmobiliarias').estado(u.inmobiliaria_id || 'principal');
-  if (e === 'suspendida') return 'El acceso de esta inmobiliaria está suspendido. Comuníquese con Soporte.';
-  if (e === 'no-existe') return 'Este usuario no tiene una inmobiliaria activa. Comuníquese con Soporte.';
-  return null;
+  const a = await inmobiliarias.acceso(u.inmobiliaria_id || 'principal');
+  return a.permitido ? null : a.mensaje;
 }
+const MENSAJES = {
+  suspendida: 'El acceso de esta inmobiliaria está suspendido. Comuníquese con Soporte.',
+  prueba: 'Terminó el periodo de prueba de esta inmobiliaria. Comuníquese con Soporte para elegir un plan.',
+  vencida: 'La suscripción de esta inmobiliaria venció. Comuníquese con Soporte para renovarla.',
+  'no-existe': 'Este usuario no tiene una inmobiliaria activa. Comuníquese con Soporte.',
+};
 
 const destinoSeguro = n => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') ? n : '/');
 
 router.get('/login', async (req, res) => {
   if (req.session && req.session.uid) return res.redirect('/');
-  res.render('login', { error: req.query.suspendida ? 'El acceso de esta inmobiliaria está suspendido. Comuníquese con Soporte.' : null, next: destinoSeguro(req.query.next), sinUsuarios: usaFirebase() ? false : !(await auth.hayUsuarios()), fb: publico() });
+  const motivo = req.query.bloqueo || (req.query.suspendida ? 'suspendida' : '');
+  res.render('login', { error: MENSAJES[motivo] || null, contacto: motivo ? await inmobiliarias.contacto() : null, next: destinoSeguro(req.query.next), sinUsuarios: usaFirebase() ? false : !(await auth.hayUsuarios()), fb: publico() });
 });
 
 router.post('/login', async (req, res, next) => {
@@ -37,7 +44,7 @@ router.post('/login', async (req, res, next) => {
       return res.status(401).render('login', { ...base, error: 'Usuario o contraseña incorrectos.', sinUsuarios: !(await auth.hayUsuarios()) });
     }
     const bloqueo = await inmobiliariaBloqueada(u);
-    if (bloqueo) return res.status(403).render('login', { ...base, error: bloqueo });
+    if (bloqueo) return res.status(403).render('login', { ...base, error: bloqueo, contacto: await inmobiliarias.contacto() });
     auth.exito(ip);
     req.session = auth.sesionDe(u);
     res.redirect(u.rol === 'plataforma' ? '/plataforma' : destino);
@@ -73,6 +80,11 @@ router.post('/login/firebase', express.json(), async (req, res) => {
     auth.fallo(ip);
     res.status(401).json({ error: 'No se pudo validar la sesión.' });
   }
+});
+
+// Página pública de planes y precios.
+router.get('/precios', async (req, res, next) => {
+  try { res.render('precios', { planes, contacto: await inmobiliarias.contacto() }); } catch (e) { next(e); }
 });
 
 router.post('/logout', (req, res) => { req.session = null; res.redirect('/login'); });

@@ -36,6 +36,7 @@ const numeros = (d, campos) => { const o = { ...d }; campos.forEach(k => { if (o
 // Cada ruta corre dentro de la inmobiliaria de la sesión (se repite aquí porque algunos middlewares,
 // como multer, pueden perder el contexto asíncrono).
 const ctx = require('../services/contexto');
+const inmobiliarias = require('../services/inmobiliarias');
 const h = fn => (req, res, next) => {
   const inm = ctx.deSesion(req.session);
   if (!inm) return res.redirect('/plataforma');
@@ -115,14 +116,19 @@ router.delete('/arrendatarios/:id', h(async (req, res) => {
 
 // ---------- Inmuebles ----------
 router.get('/inmuebles', h(async (req, res) => {
-  res.render('inmuebles/list', { items: await repo.inmueblesConPropietario() });
+  const [items, uso] = await Promise.all([repo.inmueblesConPropietario(), inmobiliarias.usoInmuebles()]);
+  res.render('inmuebles/list', { items, uso, limite: !!req.query.limite });
 }));
 const { desdeFormulario, CATALOGO } = require('../services/caracteristicas');
 const limpiarCar = b => { const { sel, cant, otras, descripcion_extra, ...r } = b; return r; };
+// Límite de inmuebles del plan de la inmobiliaria.
+const sinCupo = async () => !(await inmobiliarias.usoInmuebles()).cabe;
 router.get('/inmuebles/nuevo', h(async (req, res) => {
+  if (await sinCupo()) return res.redirect('/inmuebles?limite=1');
   res.render('inmuebles/form', { catalogo: CATALOGO, item: {}, propietarios: await repo.propietarios.all(), action: '/inmuebles' });
 }));
 router.post('/inmuebles', upload.array('fotos', 10), h(async (req, res) => {
+  if (await sinCupo()) return res.redirect('/inmuebles?limite=1');
   const nombres = await fotos.guardar(req.files);
   await repo.crear('inmuebles', { ...limpiarCar(req.body), ...desdeFormulario(req.body), fotos: nombres });
   res.redirect('/inmuebles');
