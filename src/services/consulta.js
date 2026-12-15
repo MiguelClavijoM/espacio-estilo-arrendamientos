@@ -38,7 +38,7 @@ async function matriz(q = {}) {
   const filas = new Map();
   const fila = c => {
     const f = filaDe(c);
-    if (!filas.has(f.clave)) filas.set(f.clave, { ...f, busqueda: [], celdas: Object.fromEntries(meses.map(m => [m.periodo, { valor: 0, pagado: 0, pagos: 0, estados: new Set() }])) });
+    if (!filas.has(f.clave)) filas.set(f.clave, { ...f, busqueda: [], celdas: Object.fromEntries(meses.map(m => [m.periodo, { valor: 0, pagado: 0, pagos: 0, ids: [], estados: new Set() }])) });
     const r = filas.get(f.clave);
     if (c.numero && !r.busqueda.includes(c.numero)) r.busqueda.push(c.numero);
     return r;
@@ -50,7 +50,7 @@ async function matriz(q = {}) {
     .filter(p => op.parte === 'Todos' || p.parte === op.parte)
     .forEach(p => {
       const celda = fila(conById[p.contrato_id]).celdas[p.periodo];
-      celda.valor += p.valor; celda.pagos += 1; celda.estados.add(p.estado || 'Pendiente');
+      celda.valor += p.valor; celda.pagos += 1; celda.ids.push(p.id); celda.estados.add(p.estado || 'Pendiente');
       if (p.estado === 'Pagado') celda.pagado += p.valor;
     });
 

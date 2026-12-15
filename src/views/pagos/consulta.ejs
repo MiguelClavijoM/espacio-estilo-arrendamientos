@@ -3,10 +3,11 @@
   <h1>Consulta de cánones</h1>
   <div class="toolbar-btns">
     <a class="btn btn-sec" href="/pagos">Volver a la lista</a>
+    <a class="btn btn-sec" href="/pagos/nuevo?volver=<%= volver %>">+ Registrar pago</a>
     <a class="btn" href="/pagos/consulta.csv?<%= qs %>">Exportar a Excel</a>
   </div>
 </div>
-<p class="note">Elija qué mostrar en las filas y el rango de meses. Cada celda resume los pagos del periodo; «Sin registro» marca un canon que ya debía pagarse y no tiene pago registrado. «Recaudado» suma solo lo pagado; «Por cobrar», lo registrado como pendiente o en mora. Clic en una celda para ver sus pagos.</p>
+<p class="note">Elija qué mostrar en las filas y el rango de meses. Cada celda resume los pagos del periodo; «Sin registro» marca un canon que ya debía pagarse y no tiene pago registrado. «Recaudado» suma solo lo pagado; «Por cobrar», lo registrado como pendiente o en mora. Clic en una celda para editar su pago o registrar el que falta; al guardar vuelve a esta consulta.</p>
 
 <form class="filtros" method="GET" action="/pagos/consulta">
   <label>Filas<select name="filas"><% Object.entries(m.dimensiones).forEach(([k, t]) => { %><option value="<%= k %>" <%= m.op.filas === k ? 'selected' : '' %>><%= t %></option><% }) %></select></label>
@@ -37,8 +38,9 @@
     <td class="fija"><strong><%= r.etiqueta %></strong><% if (r.sub) { %><small class="sub"><%= r.sub %></small><% } %></td>
     <% m.meses.forEach(x => { const c = r.celdas[x.periodo]; %>
     <td class="num cel <%= clase(c.estado) %>" title="<%= c.estado ? x.nombre + ' ' + m.op.anio + ': ' + c.estado + (c.pagos ? ' (' + c.pagos + (c.pagos === 1 ? ' pago' : ' pagos') + ')' : '') : '' %>">
-      <% if (c.estado === 'Sin registro') { %><a href="/pagos/nuevo<%= m.op.filas === 'contrato' ? '?contrato_id=' + r.clave.slice(2) + '&periodo=' + x.periodo : '' %>" aria-label="Sin registro: registrar pago">—</a>
-      <% } else if (c.estado) { %><a href="/pagos?q=<%= encodeURIComponent(r.etiqueta + ' ' + x.periodo) %>"><%= cop(c.valor) %></a>
+      <% if (c.estado === 'Sin registro') { %><a href="/pagos/nuevo?<%= m.op.filas === 'contrato' ? 'contrato_id=' + r.clave.slice(2) + '&periodo=' + x.periodo + '&' : '' %>volver=<%= volver %>" aria-label="Sin registro: registrar pago">—</a>
+      <% } else if (c.estado && c.ids.length === 1) { %><a href="/pagos/<%= c.ids[0] %>/editar?volver=<%= volver %>" title="Editar este pago"><%= cop(c.valor) %></a>
+      <% } else if (c.estado) { %><a href="/pagos?q=<%= encodeURIComponent(r.etiqueta + ' ' + x.periodo) %>&volver=<%= volver %>"><%= cop(c.valor) %></a>
       <% } else { %><span class="vacio">·</span><% } %>
     </td>
     <% }) %>

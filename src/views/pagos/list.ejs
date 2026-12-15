@@ -1,17 +1,20 @@
 <%- include('../partials/header') %>
-<div class="toolbar"><h1>Cánones y Mora</h1><div class="toolbar-btns"><a class="btn btn-sec" href="/pagos/consulta">Consulta por meses</a><a class="btn" href="/pagos/nuevo">+ Registrar pago</a></div></div>
+<% const v = volver ? 'volver=' + encodeURIComponent(volver) : ''; %>
+<div class="toolbar"><h1>Cánones y Mora</h1><div class="toolbar-btns"><a class="btn btn-sec" href="<%= volver || '/pagos/consulta' %>"><%= volver ? '← Volver a la consulta' : 'Consulta por meses' %></a><a class="btn" href="/pagos/nuevo<%= v ? '?' + v : '' %>">+ Registrar pago</a></div></div>
+<% const malos = items.filter(it => !periodoValido(it.periodo)).length; %>
+<% if (malos) { %><div class="alerta alerta-aviso"><%= malos %> pago<%= malos === 1 ? ' tiene' : 's tienen' %> el periodo incompleto (por ejemplo «1» en vez de «2026-01») y no aparece<%= malos === 1 ? '' : 'n' %> en la consulta por meses. Use «Editar» en los marcados como «Revisar» para corregirlo.</div><% } %>
 <table>
   <tr><th class="col-mas"></th><th>N.° pago</th><th>Contrato</th><th>Inmueble</th><th>Movimiento</th><th>Pago a nombre de</th><th>Periodo</th><th>Valor</th><th>Estado</th><th>Días mora</th><th>Acciones</th></tr>
   <% items.forEach(it => { %>
   <tr>
     <%- include('../partials/mas') %>
     <td><%= it.numero || '—' %></td><td><%= it.contrato_numero %></td><td><%= it.inmueble %></td><td><%= it.tipo_movimiento %></td><td><%= it.parte %>: <%= it.parte_nombre %></td>
-    <td><%= it.periodo %></td><td><%= cop(it.valor) %></td>
+    <td><%= it.periodo %><% if (!periodoValido(it.periodo)) { %> <span class="badge badge-warn">Revisar</span><% } %></td><td><%= cop(it.valor) %></td>
     <td><span class="badge <%= it.estado === 'Pagado' ? 'badge-ok' : (it.estado === 'En mora' ? 'badge-danger' : 'badge-warn') %>"><%= it.estado %></span></td>
     <td><%= it.dias_mora %></td>
     <td class="actions">
-      <a class="btn btn-small" href="/pagos/<%= it.id %>/editar">Editar</a>
-      <form class="inline" method="POST" action="/pagos/<%= it.id %>?_method=DELETE" onsubmit="return confirm('¿Eliminar pago?');">
+      <a class="btn btn-small" href="/pagos/<%= it.id %>/editar<%= v ? '?' + v : '' %>">Editar</a>
+      <form class="inline" method="POST" action="/pagos/<%= it.id %>?_method=DELETE<%= v ? '&' + v : '' %>" onsubmit="return confirm('¿Eliminar pago?');">
         <button class="btn btn-small btn-danger" type="submit">Eliminar</button>
       </form>
     </td>

@@ -1,6 +1,9 @@
 <%- include('../partials/header') %>
 <h1><%= item.id ? 'Editar pago' : 'Registrar pago' %></h1>
+<% if (error) { %><div class="alerta alerta-error"><%= error %></div><% } %>
+<% if (per.raro) { %><div class="alerta alerta-aviso">El periodo estaba guardado como «<%= per.raro %>». Revise el año y el mes y guarde para corregirlo.</div><% } %>
 <form method="POST" action="<%= action %>" class="form-grid">
+  <% if (volver) { %><input type="hidden" name="volver" value="<%= volver %>"><% } %>
   <div><label>Tipo de movimiento</label>
     <select name="tipo_movimiento">
       <% ['Crédito','Débito'].forEach(t => { %><option <%= (item.tipo_movimiento || 'Crédito') === t ? 'selected' : '' %>><%= t %></option><% }) %>
@@ -20,7 +23,12 @@
     </select>
   </div>
   <div style="grid-column:1/-1" class="info-box" id="info">Seleccione un contrato para ver el inmueble y la persona.</div>
-  <div><label>Periodo (AAAA-MM)</label><input name="periodo" value="<%= item.periodo || '' %>" placeholder="2026-11" required></div>
+  <div><label>Periodo</label>
+    <div class="periodo-sel">
+      <select name="periodo_anio" required aria-label="Año del periodo"><option value="">Año...</option><% anios.forEach(a => { %><option <%= per.anio === a ? 'selected' : '' %>><%= a %></option><% }) %></select>
+      <select name="periodo_mes" required aria-label="Mes del periodo"><option value="">Mes...</option><% MESES.forEach((n, i) => { %><option value="<%= i + 1 %>" <%= per.mes === i + 1 ? 'selected' : '' %>><%= n %></option><% }) %></select>
+    </div>
+  </div>
   <div><label>Fecha de pago</label><input name="fecha_pago" type="date" value="<%= item.fecha_pago || '' %>"></div>
   <div><label>Valor</label><input name="valor" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.valor || '' %>" required></div>
   <div><label>Estado</label>
@@ -31,7 +39,7 @@
   <div><label>Días de mora</label><input name="dias_mora" type="number" min="0" value="<%= item.dias_mora || 0 %>"></div>
   <div class="form-acciones">
     <button class="btn" type="submit">Guardar</button>
-    <a class="btn btn-cancelar" href="/pagos">Cancelar</a>
+    <a class="btn btn-cancelar" href="<%= volver || '/pagos' %>"><%= volver ? 'Volver a la consulta' : 'Cancelar' %></a>
   </div>
 </form>
 <script>

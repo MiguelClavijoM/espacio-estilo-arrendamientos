@@ -228,13 +228,44 @@ router.get('/contratos/:id/pdf', h(async (req, res, next) => {
 }));
 
 // ---------- Pagos (cánones y mora) ----------
+// Periodo de un pago: año y mes se eligen en listas (AAAA-MM). Los guardados a mano («1», «2026-1») se
+// sugieren corregidos al editar: el mes escrito y el año de la fecha de pago.
+const MESES_PAGO = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const periodoValido = p => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(p || ''));
+function partesPeriodo(item) {
+  const p = String(item.periodo || '').trim();
+  let m = p.match(/^(\d{4})\D+(\d{1,2})$/);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return { anio: +m[1], mes: +m[2], raro: periodoValido(p) ? '' : p };
+  m = p.match(/^(\d{1,2})$/);
+  const anioFecha = Number(String(item.fecha_pago || '').slice(0, 4)) || 0;
+  if (m && +m[1] >= 1 && +m[1] <= 12) return { anio: anioFecha, mes: +m[1], raro: p };
+  return { anio: 0, mes: 0, raro: p };
+}
+function periodoDe(b) {
+  const a = Number(b.periodo_anio), m = Number(b.periodo_mes);
+  delete b.periodo_anio; delete b.periodo_mes;
+  if (!(a >= 2000 && a <= 2100) || !(m >= 1 && m <= 12)) return null;
+  return `${a}-${String(m).padStart(2, '0')}`;
+}
+// Volver a la consulta por meses después de editar (solo rutas internas de la consulta).
+const volverDe = v => (/^\/pagos\/consulta(\?[^\s]*)?$/.test(String(v || '')) && !String(v).startsWith('//') ? String(v) : '');
+const destinoPagos = req => volverDe(req.body.volver || req.query.volver) || '/pagos';
+async function formPago(res, item, action, volver, error) {
+  const actual = new Date().getFullYear();
+  const per = partesPeriodo(item);
+  const desde = Math.min(actual - 3, per.anio || actual), hasta = Math.max(actual + 1, per.anio || actual);
+  const anios = []; for (let a = hasta; a >= desde; a--) anios.push(a);
+  res.render('pagos/form', { item, action, contratos: await repo.contratosArrendamiento(), per, anios, MESES: MESES_PAGO, volver, error: error || '' });
+}
+
 router.get('/pagos', h(async (req, res) => {
-  res.render('pagos/list', { items: await repo.pagosDetallados() });
+  res.render('pagos/list', { items: await repo.pagosDetallados(), volver: volverDe(req.query.volver), periodoValido });
 }));
 // Consulta dinámica: filas a elección × meses del año, con totales y exportación a Excel.
 const consulta = require('../services/consulta');
 router.get('/pagos/consulta', h(async (req, res) => {
-  res.render('pagos/consulta', { m: await consulta.matriz(req.query), qs: new URLSearchParams(req.query).toString() });
+  const qs = new URLSearchParams(req.query).toString();
+  res.render('pagos/consulta', { m: await consulta.matriz(req.query), qs, volver: encodeURIComponent('/pagos/consulta' + (qs ? '?' + qs : '')) });
 }));
 router.get('/pagos/consulta.csv', h(async (req, res) => {
   const m = await consulta.matriz(req.query);
@@ -244,27 +275,38 @@ router.get('/pagos/consulta.csv', h(async (req, res) => {
 }));
 router.get('/pagos/nuevo', h(async (req, res) => {
   const contratos = await repo.contratosArrendamiento();
-  // Desde el tablero (Próximos pagos) llega el contrato y el periodo para dejar el formulario prellenado.
+  // Desde el tablero (Próximos pagos) o la consulta llega el contrato y el periodo para dejar el formulario prellenado.
   const c = contratos.find(k => k.id === String(req.query.contrato_id || ''));
-  const periodo = /^\d{4}-\d{2}$/.test(String(req.query.periodo || '')) ? String(req.query.periodo) : '';
+  const periodo = periodoValido(req.query.periodo) ? String(req.query.periodo) : '';
   const item = c ? { contrato_id: c.id, periodo, valor: c.canon_vigente || '' } : {};
-  res.render('pagos/form', { item, action: '/pagos', contratos });
+  await formPago(res, item, '/pagos', volverDe(req.query.volver));
 }));
 router.post('/pagos', h(async (req, res) => {
+  const d = numeros(req.body, ['valor', 'dias_mora']);
+  const volver = volverDe(d.volver); delete d.volver;
+  d.periodo = periodoDe(d);
+  if (!d.periodo) return formPago(res.status(400), d, '/pagos', volver, 'Elija el año y el mes del periodo.');
   // Registrar un pago aplica automáticamente la regla de negocio de mora (repo.registrarPago).
-  await repo.registrarPago(numeros(req.body, ['valor', 'dias_mora']));
-  res.redirect('/pagos');
+  await repo.registrarPago(d);
+  res.redirect(volver || '/pagos');
 }));
 router.get('/pagos/:id/editar', h(async (req, res) => {
-  res.render('pagos/form', { item: await repo.pagos.find(req.params.id), action: `/pagos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento() });
+  const item = await repo.pagos.find(req.params.id);
+  if (!item) return res.redirect(destinoPagos(req));
+  const volver = volverDe(req.query.volver);
+  await formPago(res, item, `/pagos/${req.params.id}?_method=PUT`, volver);
 }));
 router.put('/pagos/:id', h(async (req, res) => {
-  await repo.pagos.update(req.params.id, numeros(req.body, ['valor', 'dias_mora']));
-  res.redirect('/pagos');
+  const d = numeros(req.body, ['valor', 'dias_mora']);
+  const volver = volverDe(d.volver); delete d.volver;
+  d.periodo = periodoDe(d);
+  if (!d.periodo) return formPago(res.status(400), { ...d, id: req.params.id }, `/pagos/${req.params.id}?_method=PUT`, volver, 'Elija el año y el mes del periodo.');
+  await repo.pagos.update(req.params.id, d);
+  res.redirect(volver || '/pagos');
 }));
 router.delete('/pagos/:id', h(async (req, res) => {
   await repo.pagos.remove(req.params.id);
-  res.redirect('/pagos');
+  res.redirect(destinoPagos(req));
 }));
 
 // ---------- Incrementos ----------
