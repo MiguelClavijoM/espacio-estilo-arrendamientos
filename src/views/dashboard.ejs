@@ -28,12 +28,12 @@
   <p class="empty">No hay pagos en mora registrados.</p>
 <% } else { %>
 <table>
-  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Canon adeudado</th><th>Días de mora</th><th>Interés de mora (<%= parametros.tasa_mora.toLocaleString('es-CO') %> % mensual<% if (!parametros.tasa_propia) { %>, <a href="/plantillas#parametros" title="Tasa por defecto: configúrela en Parámetros">configurar</a><% } %>)</th><th>Total a pagar</th></tr>
+  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Canon adeudado</th><th>Días de mora</th><th title="Cada mes de atraso se calcula con la tasa de ese mes (Plantillas → Parámetros)">Interés de mora (tasa de cada mes; este mes <%= parametros.tasa_actual.toLocaleString('es-CO') %> %<% if (!parametros.tasa_propia) { %>, <a href="/plantillas#parametros">configurar</a><% } %>)</th><th>Total a pagar</th></tr>
   <% moras.forEach(m => { %>
   <tr class="fila-link" data-href="/pagos/<%= m.pago_id %>/editar" title="Abrir pago">
     <td><a href="/pagos/<%= m.pago_id %>/editar"><%= m.contrato_numero %></a></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
     <td><%= cop(m.valor) %></td>
-    <td><span class="badge badge-danger"><%= m.dias_mora %> días</span></td>
+    <td><span class="badge badge-danger"><%= m.dias_mora %> días</span><% if (m.mora_en_curso) { %><br><small class="note">sin pagar, a hoy</small><% } %></td>
     <td><%= cop(m.interes_mora) %></td>
     <td><strong><%= cop(m.total_mora) %></strong></td>
   </tr>

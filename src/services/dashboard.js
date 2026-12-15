@@ -25,7 +25,8 @@ async function arrendatariosEnMora() {
     .filter(p => p.estado === 'En mora')
     .sort((a, b) => (b.dias_mora || 0) - (a.dias_mora || 0))
     .map(p => {
-      const interes_mora = parametros.interesMora(p.valor, p.dias_mora, par.tasa_mora);
+      // Interés con la tasa de cada mes de atraso (Parámetros).
+      const interes_mora = parametros.interesMora(par, p.valor, p.mora_desde, p.dias_mora);
       return { ...p, pago_id: p.id, interes_mora, total_mora: p.valor + interes_mora };
     });
 }

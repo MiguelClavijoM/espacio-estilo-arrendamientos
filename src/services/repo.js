@@ -126,10 +126,29 @@ async function contratosArrendamiento() {
   return (await contratosDetallados()).filter(c => c.tipo_contrato === 'Arrendamiento');
 }
 
+// Mora de un pago del arrendatario:
+//  - Sin fecha de pago y vencido (día de pago + gracia): mora EN CURSO, contada hasta hoy (estado «En mora»).
+//  - Con fecha de pago: los días de mora guardados al registrarlo.
+// «mora_desde» es el día desde el que corre la mora (para el interés por mes).
+function moraDe(pg, contrato, par, hoy) {
+  const P = require('./parametros');
+  const parte = pg.parte || 'Arrendatario';
+  const dias = Number(pg.dias_mora) || 0;
+  if (parte !== 'Arrendatario' || !contrato) return { dias_mora: dias, estado: pg.estado, mora_desde: null, mora_en_curso: false };
+  const limite = P.fechaLimite(pg.periodo, contrato.dia_pago, par.dias_gracia);
+  if (!pg.fecha_pago) {
+    if (pg.estado !== 'Pagado' && limite && limite < hoy) return { dias_mora: P.diasEntre(limite, hoy), estado: 'En mora', mora_desde: limite, mora_en_curso: true };
+    return { dias_mora: dias, estado: pg.estado, mora_desde: limite, mora_en_curso: false };
+  }
+  const desde = dias ? new Date(Date.parse(String(pg.fecha_pago).slice(0, 10)) - dias * DIA_MS).toISOString().slice(0, 10) : limite;
+  return { dias_mora: dias, estado: pg.estado, mora_desde: desde, mora_en_curso: false };
+}
+
 async function pagosDetallados() {
-  const [items, cons, arrs, inms, props] = await Promise.all([
-    pagos.all(), contratos.all(), arrendatarios.all(), inmuebles.all(), propietarios.all(),
+  const [items, cons, arrs, inms, props, par] = await Promise.all([
+    pagos.all(), contratos.all(), arrendatarios.all(), inmuebles.all(), propietarios.all(), require('./parametros').cargar(),
   ]);
+  const hoy = hoyISO();
   const conById = Object.fromEntries(cons.map(c => [c.id, c]));
   const arrById = Object.fromEntries(arrs.map(a => [a.id, a]));
   const inmById = Object.fromEntries(inms.map(i => [i.id, i]));
@@ -142,7 +161,7 @@ async function pagosDetallados() {
     return {
       ...pg,
       valor: Number(pg.valor) || 0,
-      dias_mora: Number(pg.dias_mora) || 0,
+      ...moraDe(pg, contrato, par, hoy),
       contrato_id: pg.contrato_id,
       contrato_numero: contrato?.numero || '—',
       arrendatario,
@@ -279,19 +298,38 @@ async function registrarPago(data) {
     estado = data.fecha_pago ? 'Pagado' : 'Pendiente';
   } else if (contrato && data.fecha_pago) {
     const [anio, mes] = data.periodo.split('-').map(Number);
-    const diaPago = contrato.dia_pago || 5;
-    // La mora empieza a contar después de los días de gracia de la inmobiliaria (Parámetros).
-    const gracia = (await require('./parametros').cargar()).dias_gracia;
-    const fechaLimite = new Date(Date.UTC(anio, mes - 1, Number(diaPago) + gracia));
-    const fechaPago = new Date(data.fecha_pago);
-    const diffMs = fechaPago.getTime() - fechaLimite.getTime();
-    dias_mora = Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));
+    // La mora empieza a contar después del día de pago más los días de gracia de la inmobiliaria (Parámetros).
+    const P = require('./parametros');
+    const limite = P.fechaLimite(`${anio}-${String(mes).padStart(2, '0')}`, contrato.dia_pago, (await P.cargar()).dias_gracia);
+    dias_mora = Math.max(0, P.diasEntre(limite, String(data.fecha_pago).slice(0, 10)));
     estado = dias_mora > 0 ? 'En mora' : 'Pagado';
   } else if (!data.fecha_pago) {
     estado = 'Pendiente';
   }
 
   return crear('pagos', { ...data, parte, tipo_movimiento: data.tipo_movimiento || 'Crédito', dias_mora, estado });
+}
+
+// Recalcula los días de mora de los pagos del arrendatario ya pagados (con fecha de pago), con el día de pago
+// del contrato y los días de gracia actuales. Sin «aplicar», solo devuelve lo que cambiaría.
+async function recalcularMora(aplicar = false) {
+  const P = require('./parametros');
+  const [items, cons, par] = await Promise.all([pagos.all(), contratos.all(), P.cargar()]);
+  const conById = Object.fromEntries(cons.map(c => [c.id, c]));
+  const cambios = [];
+  for (const pg of items) {
+    const c = conById[pg.contrato_id];
+    if ((pg.parte || 'Arrendatario') !== 'Arrendatario' || !c || !pg.fecha_pago) continue;
+    const limite = P.fechaLimite(pg.periodo, c.dia_pago, par.dias_gracia);
+    if (!limite) continue;
+    const dias = Math.max(0, P.diasEntre(limite, String(pg.fecha_pago).slice(0, 10)));
+    const estado = dias > 0 ? 'En mora' : 'Pagado';
+    if (dias !== (Number(pg.dias_mora) || 0) || estado !== pg.estado) {
+      cambios.push({ id: pg.id, numero: pg.numero || '', contrato: c.numero || '', periodo: pg.periodo, fecha_pago: pg.fecha_pago, antes: { dias: Number(pg.dias_mora) || 0, estado: pg.estado }, despues: { dias, estado } });
+    }
+  }
+  if (aplicar) for (const x of cambios) await pagos.update(x.id, { dias_mora: x.despues.dias, estado: x.despues.estado });
+  return { cambios, gracia: par.dias_gracia };
 }
 
 // Al aplicar un incremento, recalcula el canon vigente del contrato
@@ -306,6 +344,7 @@ async function aplicarIncremento(id) {
 }
 
 module.exports = {
+  recalcularMora,
   sinFiltro, COLECCIONES,
   propietarios, arrendatarios, inmuebles, contratos, pagos, incrementos,
   inmueblesConPropietario, contratosDetallados, contratosArrendamiento, pagosDetallados, incrementosDetallados,

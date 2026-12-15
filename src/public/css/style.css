@@ -530,3 +530,14 @@ table.matriz.apretada th,table.matriz.apretada td,table.matriz.apretada td.cel >
 table.matriz.apretada .fija{min-width:120px;}
 .nota-corta{margin:10px 0 0;}
 .container:has(#matriz-wrap){max-width:none;} /* la consulta usa todo el ancho disponible */
+/* Parámetros: tasas por mes e IPC por año */
+.par-form .note{margin:4px 0 10px;}
+.par-tabla{max-width:560px;margin-top:6px;}
+.par-tabla td,.par-tabla th{padding:6px 8px;}
+.par-tabla input{height:36px;width:100%;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font:inherit;font-size:14px;}
+.par-tabla td:last-child{width:40px;text-align:center;}
+.par-ea{color:var(--muted);white-space:nowrap;}
+.par-grid{padding:0;border:0;box-shadow:none;background:none;margin:14px 0 0;}
+.par-ipc{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin:6px 0 8px;}
+.par-ipc label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;font-weight:600;color:var(--text-2);}
+.par-ipc input{height:36px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);font:inherit;font-size:14px;}

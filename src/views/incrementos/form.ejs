@@ -14,7 +14,7 @@
     </select>
   </div>
   <div><label>Porcentaje (%)</label><input name="porcentaje" type="number" step="0.01" value="<%= item.porcentaje || '' %>" required>
-    <div class="hint" id="pct-hint"><% if (parametros.ipc != null) { %>IPC<%= parametros.ipc_anio ? ' ' + parametros.ipc_anio : '' %>: <%= parametros.ipc.toLocaleString('es-CO') %> %<%= parametros.puntos_adicionales ? ' · puntos adicionales: ' + parametros.puntos_adicionales.toLocaleString('es-CO') : '' %>. Se llena solo según el tipo; puede cambiarlo.<% } else { %>Puede registrar el IPC del año en <a href="/plantillas#parametros">Parámetros</a> para que se llene solo.<% } %></div>
+    <div class="hint" id="pct-hint"></div>
   </div>
   <div><label>Canon anterior</label><input name="canon_anterior" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.canon_anterior || '' %>" required></div>
   <div><label>Canon nuevo</label><input name="canon_nuevo" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.canon_nuevo || '' %>" required></div>
@@ -36,16 +36,24 @@
     const sel = document.querySelector('[name="contrato_id"]'), ant = document.querySelector('[name="canon_anterior"]');
     const pct = document.querySelector('[name="porcentaje"]'), nue = document.querySelector('[name="canon_nuevo"]');
     if (!esNuevo) return;
-    // Porcentaje sugerido según el tipo, con el IPC y los puntos de Parámetros (no pisa lo escrito a mano).
-    const IPC = <%- parametros.ipc == null ? 'null' : JSON.stringify(parametros.ipc) %>, PUNTOS = <%- JSON.stringify(parametros.puntos_adicionales || 0) %>;
-    const tipo = document.querySelector('[name="tipo"]');
+    // Porcentaje sugerido: IPC del año anterior a la fecha del incremento (+ puntos si es «IPC + adicional»),
+    // tomado de Parámetros. No pisa lo escrito a mano.
+    const IPCS = <%- JSON.stringify(Object.fromEntries(parametros.ipcs.map(i => [i.anio, i.valor]))) %>, PUNTOS = <%- JSON.stringify(parametros.puntos_adicionales || 0) %>;
+    const tipo = document.querySelector('[name="tipo"]'), fecha = document.querySelector('[name="fecha"]'), hint = document.getElementById('pct-hint');
+    const coma = n => String(n).replace('.', ',');
     function sugerir() {
-      if (IPC === null || pct.dataset.manual === '1') return;
-      const v = tipo.value === 'IPC' ? IPC : tipo.value === 'IPC + adicional' ? Math.round((IPC + PUNTOS) * 100) / 100 : null;
+      const anio = (fecha.value ? Number(fecha.value.slice(0, 4)) : new Date().getFullYear()) - 1;
+      const ipc = IPCS[anio];
+      if (tipo.value === 'Pactado') hint.textContent = 'Porcentaje pactado en el contrato: escríbalo.';
+      else if (ipc == null) { hint.innerHTML = 'No hay IPC de ' + anio + ' en <a href="/plantillas#parametros">Parámetros</a>; escriba el porcentaje o regístrelo allí.'; }
+      else hint.textContent = 'IPC ' + anio + ': ' + coma(ipc) + ' %' + (tipo.value === 'IPC + adicional' ? ' + ' + coma(PUNTOS) + ' puntos' : '') + '. Puede cambiarlo.';
+      if (pct.dataset.manual === '1') return;
+      const v = ipc == null ? null : tipo.value === 'IPC' ? ipc : tipo.value === 'IPC + adicional' ? Math.round((ipc + PUNTOS) * 100) / 100 : null;
       pct.value = v === null ? '' : String(v);
       calcular();
     }
     pct.addEventListener('input', function (e) { if (e.isTrusted) pct.dataset.manual = '1'; });
+    fecha.addEventListener('change', sugerir);
     tipo.addEventListener('change', sugerir);
     sel.addEventListener('change', function () {
       const o = sel.options[sel.selectedIndex];

@@ -37,23 +37,74 @@
   <div class="pl-cab">
     <div>
       <h2>Parámetros</h2>
-      <p class="note">Valores que usa el sistema para calcular. Son de su inmobiliaria y puede cambiarlos cuando quiera.</p>
+      <p class="note">Valores que usa el sistema para calcular. Son de su inmobiliaria y puede cambiarlos cuando quiera.<% if (parametros.actualizado) { %> Última actualización: <%= parametros.actualizado %>.<% } %></p>
     </div>
   </div>
-  <% const n = v => v == null ? '' : String(v).replace('.', ','); %>
-  <form method="POST" action="/plantillas/parametros" class="form-grid pl-form">
+  <% const n = v => v == null ? '' : String(v).replace('.', ','); const ea = v => P.efectivaAnual(v).toLocaleString('es-CO', { maximumFractionDigits: 2 }); %>
+  <form method="POST" action="/plantillas/parametros" class="pl-form par-form">
     <p class="form-sub">Interés de mora</p>
-    <div><label for="p_tasa">Tasa de interés de mora mensual (%)</label><input id="p_tasa" name="tasa_mora" inputmode="decimal" value="<%= parametros.tasa_propia ? n(parametros.tasa_mora) : '' %>" placeholder="<%= n(tasaDefecto) %>">
-      <div class="hint"><% if (parametros.tasa_propia) { %>Actualizada el <%= parametros.tasa_mora_fecha || '—' %>.<% } else { %>Sin configurar: se usa <%= n(tasaDefecto) %> %.<% } %> No debe superar la tasa de usura vigente que certifica la Superintendencia Financiera cada mes; revísela y actualícela.</div></div>
-    <div><label for="p_gracia">Días de gracia</label><input id="p_gracia" name="dias_gracia" type="number" min="0" max="30" value="<%= parametros.dias_gracia || '' %>" placeholder="0">
-      <div class="hint">La mora empieza a contar estos días después del día de pago pactado. Aplica a los pagos que se registren desde ahora.</div></div>
+    <p class="note">La tasa de usura cambia cada mes, por eso la tasa de mora va por mes: un canon atrasado de marzo se calcula con la tasa de marzo. Si un mes no tiene tasa, se usa la del último mes anterior registrado<%= parametros.tasa_propia ? '' : '; sin ninguna, ' + n(P.TASA_DEFECTO) + ' %' %>. No debe superar la tasa de usura que certifica la Superintendencia Financiera (se publica como efectiva anual: compárela con la columna «Efectiva anual»).</p>
+    <table class="no-buscador par-tabla" id="tasas">
+      <tr><th>Desde el mes</th><th>Tasa mensual (%)</th><th>Efectiva anual</th><th></th></tr>
+      <% parametros.tasas.concat([{ mes: '', valor: null }]).forEach(t => { %>
+      <tr>
+        <td><input type="month" name="tasa_mes" value="<%= t.mes %>" aria-label="Mes"></td>
+        <td><input name="tasa_valor" inputmode="decimal" value="<%= n(t.valor) %>" placeholder="Ej.: 1,9" aria-label="Tasa mensual"></td>
+        <td class="par-ea"><%= t.valor != null ? ea(t.valor) + ' %' : '' %></td>
+        <td><button type="button" class="car-x par-quitar" title="Quitar">&times;</button></td>
+      </tr>
+      <% }) %>
+    </table>
+    <button type="button" class="btn-add" id="tasa-add">+ Agregar mes</button>
+    <p class="hint">Tasa de este mes: <b><%= n(parametros.tasa_actual) %> %</b><%= parametros.tasa_propia ? '' : ' (por defecto)' %>.</p>
+
+    <div class="form-grid par-grid">
+      <div><label for="p_gracia">Días de gracia</label><input id="p_gracia" name="dias_gracia" type="number" min="0" max="30" value="<%= parametros.dias_gracia %>">
+        <div class="hint">La mora empieza a contar estos días después del día de pago pactado. Los cánones sin pagar se cuentan solos hasta hoy. Para los pagos ya registrados use «Recalcular mora».</div></div>
+      <div><label>&nbsp;</label><a class="btn btn-sec" href="/plantillas/parametros/recalcular">Recalcular mora de pagos registrados…</a>
+        <div class="hint">Primero muestra qué pagos cambiarían; nada se guarda sin su confirmación.</div></div>
+    </div>
+
     <p class="form-sub">Incrementos del canon</p>
-    <div><label for="p_ipc">IPC (%)</label><input id="p_ipc" name="ipc" inputmode="decimal" value="<%= n(parametros.ipc) %>" placeholder="Ej.: 5,2"><div class="hint">El del año anterior, según el DANE. Llena solo el porcentaje de los incrementos tipo «IPC».</div></div>
-    <div><label for="p_ipc_anio">Año del IPC</label><input id="p_ipc_anio" name="ipc_anio" inputmode="numeric" maxlength="4" value="<%= parametros.ipc_anio %>" placeholder="<%= new Date().getFullYear() - 1 %>"></div>
-    <div><label for="p_puntos">Puntos adicionales</label><input id="p_puntos" name="puntos_adicionales" inputmode="decimal" value="<%= n(parametros.puntos_adicionales) %>" placeholder="Ej.: 2"><div class="hint">Se suman al IPC en los incrementos tipo «IPC + adicional».</div></div>
+    <p class="note">IPC de cada año (variación anual a diciembre, según el DANE). Un incremento usa el IPC del año anterior a su fecha: uno de 2026 usa el IPC de 2025. En vivienda urbana el incremento no puede superar el IPC del año anterior (Ley 820 de 2003); «IPC + adicional» es para locales comerciales u otros contratos que lo pacten.</p>
+    <% const actualAnio = new Date().getFullYear(); const anios = new Set(); for (let a = actualAnio - 1; a >= 2018; a--) anios.add(String(a)); parametros.ipcs.forEach(i => anios.add(i.anio)); %>
+    <div class="par-ipc">
+      <% [...anios].sort().reverse().forEach(a => { const v = P.ipcAnio(parametros, a); %>
+      <label><span><%= a %></span><input name="ipc_<%= a %>" inputmode="decimal" value="<%= n(v) %>" <% if (P.IPC_DANE[a] != null) { %>data-dane="<%= n(P.IPC_DANE[a]) %>"<% } %> placeholder="Sin dato" aria-label="IPC <%= a %>"></label>
+      <% }) %>
+    </div>
+    <button type="button" class="btn-add" id="ipc-dane">Llenar los vacíos con el IPC del DANE</button>
+    <span class="hint" id="ipc-dane-nota" hidden>Listo: revíselos y dele «Guardar parámetros».</span>
+
+    <div class="form-grid par-grid">
+      <div><label for="p_puntos">Puntos adicionales</label><input id="p_puntos" name="puntos_adicionales" inputmode="decimal" value="<%= n(parametros.puntos_adicionales) %>" placeholder="0"><div class="hint">Se suman al IPC en los incrementos tipo «IPC + adicional».</div></div>
+    </div>
     <div class="form-acciones"><span class="note" style="margin:0">El porcentaje de cada incremento se puede cambiar a mano al registrarlo.</span><button class="btn" type="submit">Guardar parámetros</button></div>
   </form>
 </section>
+<script>
+(function () {
+  const tabla = document.getElementById('tasas');
+  const ea = v => { const m = Number(String(v).replace(',', '.')); return v !== '' && isFinite(m) ? (((Math.pow(1 + m / 100, 12) - 1) * 100).toLocaleString('es-CO', { maximumFractionDigits: 2 }) + ' %') : ''; };
+  tabla.addEventListener('input', e => { if (e.target.name === 'tasa_valor') e.target.closest('tr').querySelector('.par-ea').textContent = ea(e.target.value.trim()); });
+  tabla.addEventListener('click', e => {
+    if (!e.target.classList.contains('par-quitar')) return;
+    const filas = tabla.querySelectorAll('tr').length - 1, tr = e.target.closest('tr');
+    if (filas > 1) tr.remove(); else tr.querySelectorAll('input').forEach(i => { i.value = ''; }), tr.querySelector('.par-ea').textContent = '';
+  });
+  document.getElementById('tasa-add').addEventListener('click', () => {
+    const ultima = tabla.querySelector('tr:last-child'), nueva = ultima.cloneNode(true);
+    nueva.querySelectorAll('input').forEach(i => { i.value = ''; }); nueva.querySelector('.par-ea').textContent = '';
+    const mes = ultima.querySelector('[name=tasa_mes]').value;
+    if (mes) { const [a, m] = mes.split('-').map(Number); const d = new Date(a, m, 1); nueva.querySelector('[name=tasa_mes]').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+    ultima.after(nueva); nueva.querySelector('[name=tasa_valor]').focus();
+  });
+  document.getElementById('ipc-dane').addEventListener('click', () => {
+    document.querySelectorAll('.par-ipc input[data-dane]').forEach(i => { if (!i.value.trim()) i.value = i.dataset.dane; });
+    document.getElementById('ipc-dane-nota').hidden = false;
+  });
+})();
+</script>
 
 <% lista.forEach(p => { %>
 <section class="plantilla">

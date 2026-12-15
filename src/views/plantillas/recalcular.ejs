@@ -1,0 +1,24 @@
+<%- include('../partials/header') %>
+<div class="toolbar"><h1>Recalcular mora</h1><div class="toolbar-btns"><a class="btn btn-sec" href="/plantillas#parametros">Volver a Parámetros</a></div></div>
+<p class="note">Se vuelven a contar los días de mora de los pagos del arrendatario que tienen fecha de pago, con el día de pago de cada contrato y los <b><%= gracia %> día<%= gracia === 1 ? '' : 's' %> de gracia</b> actuales. Los pagos sin fecha de pago no cambian: su mora se cuenta sola hasta hoy.</p>
+
+<% if (!cambios.length) { %>
+  <div class="alerta alerta-ok">Todos los pagos ya están calculados con los parámetros actuales. No hay nada que cambiar.</div>
+<% } else { %>
+  <div class="alerta alerta-aviso">Cambiarían <b><%= cambios.length %></b> pago<%= cambios.length === 1 ? '' : 's' %>. Revise la lista antes de guardar: esto reemplaza los días de mora y el estado guardados, incluso si los había cambiado a mano.</div>
+  <table class="no-buscador">
+    <tr><th>N.° pago</th><th>Contrato</th><th>Periodo</th><th>Fecha de pago</th><th>Antes</th><th>Después</th></tr>
+    <% cambios.forEach(c => { %>
+    <tr>
+      <td><a href="/pagos/<%= c.id %>/editar"><%= c.numero || '—' %></a></td><td><%= c.contrato %></td><td><%= c.periodo %></td><td><%= c.fecha_pago %></td>
+      <td><%= c.antes.dias %> días · <%= c.antes.estado || '—' %></td>
+      <td><b><%= c.despues.dias %> días · <%= c.despues.estado %></b></td>
+    </tr>
+    <% }) %>
+  </table>
+  <form method="POST" action="/plantillas/parametros/recalcular" class="form-acciones" style="margin-top:16px" onsubmit="return confirm('¿Guardar los nuevos días de mora de <%= cambios.length %> pago<%= cambios.length === 1 ? '' : 's' %>?');">
+    <a class="btn btn-cancelar" href="/plantillas#parametros">Cancelar</a>
+    <button class="btn" type="submit">Guardar <%= cambios.length %> cambio<%= cambios.length === 1 ? '' : 's' %></button>
+  </form>
+<% } %>
+<%- include('../partials/footer') %>

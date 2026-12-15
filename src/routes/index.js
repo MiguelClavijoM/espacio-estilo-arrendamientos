@@ -407,7 +407,7 @@ router.get('/plantillas', h(async (req, res) => {
   res.render('plantillas/list', {
     lista, deInmobiliaria: documentos.DE_LA_INMOBILIARIA, logoPropio: !!((require('../services/logo').actualCargado() || {}).propio),
     empresaCampos: empresaSvc.CAMPOS, empresaValores: empresaSvc.valores(), empresaDefecto: empresaSvc.porDefecto(),
-    parametros: await require('../services/parametros').cargar(), tasaDefecto: require('../services/parametros').TASA_DEFECTO,
+    parametros: await require('../services/parametros').cargar(), P: require('../services/parametros'),
     ok: req.query.ok || '', error: req.query.error || '',
   });
 }));
@@ -450,6 +450,14 @@ router.post('/plantillas/logo', (req, res, next) => subirLogo.single('logo')(req
 router.post('/plantillas/empresa', h(async (req, res) => {
   await require('../services/empresa').guardar(req.body);
   res.redirect('/plantillas?ok=' + encodeURIComponent('Datos de la inmobiliaria guardados. Ya se usan en todos los documentos.') + '#datos-inmobiliaria');
+}));
+// Recalcular la mora de los pagos ya registrados: primero muestra los cambios, luego los guarda.
+router.get('/plantillas/parametros/recalcular', h(async (req, res) => {
+  res.render('plantillas/recalcular', await repo.recalcularMora(false));
+}));
+router.post('/plantillas/parametros/recalcular', h(async (req, res) => {
+  const { cambios } = await repo.recalcularMora(true);
+  res.redirect('/plantillas?ok=' + encodeURIComponent(cambios.length ? `Mora recalculada: ${cambios.length} pago${cambios.length === 1 ? '' : 's'} actualizado${cambios.length === 1 ? '' : 's'}.` : 'No había pagos por recalcular.') + '#parametros');
 }));
 // Parámetros de cálculo: interés de mora, días de gracia, IPC y puntos adicionales.
 router.post('/plantillas/parametros', h(async (req, res) => {
