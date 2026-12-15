@@ -1,8 +1,7 @@
 const repo = require('./repo');
 
-// Tasa de interés moratorio mensual (%) usada para estimar el valor de la mora.
-// Configurable con la variable de entorno MORA_TASA_MENSUAL.
-const TASA_MORA_MENSUAL = Number(process.env.MORA_TASA_MENSUAL || 1.5);
+// La tasa de interés moratorio mensual (%) es de cada inmobiliaria (services/parametros.js).
+const parametros = require('./parametros');
 const DIA_MS = 1000 * 60 * 60 * 24;
 
 function diasEntre(fechaISO) {
@@ -21,12 +20,12 @@ async function contratosProximosAVencer(diasMin = 0, diasMax = 90) {
 }
 
 async function arrendatariosEnMora() {
-  const pagos = await repo.pagosDetallados();
+  const [pagos, par] = await Promise.all([repo.pagosDetallados(), parametros.cargar()]);
   return pagos
     .filter(p => p.estado === 'En mora')
     .sort((a, b) => (b.dias_mora || 0) - (a.dias_mora || 0))
     .map(p => {
-      const interes_mora = Math.round(p.valor * (TASA_MORA_MENSUAL / 100) * ((p.dias_mora || 0) / 30));
+      const interes_mora = parametros.interesMora(p.valor, p.dias_mora, par.tasa_mora);
       return { ...p, pago_id: p.id, interes_mora, total_mora: p.valor + interes_mora };
     });
 }
@@ -57,4 +56,4 @@ async function resumen() {
 }
 
 module.exports = {
-  TASA_MORA_MENSUAL, contratosProximosAVencer, arrendatariosEnMora, incrementosPendientes, resumen };
+  contratosProximosAVencer, arrendatariosEnMora, incrementosPendientes, resumen };

@@ -280,7 +280,9 @@ async function registrarPago(data) {
   } else if (contrato && data.fecha_pago) {
     const [anio, mes] = data.periodo.split('-').map(Number);
     const diaPago = contrato.dia_pago || 5;
-    const fechaLimite = new Date(Date.UTC(anio, mes - 1, diaPago));
+    // La mora empieza a contar después de los días de gracia de la inmobiliaria (Parámetros).
+    const gracia = (await require('./parametros').cargar()).dias_gracia;
+    const fechaLimite = new Date(Date.UTC(anio, mes - 1, Number(diaPago) + gracia));
     const fechaPago = new Date(data.fecha_pago);
     const diffMs = fechaPago.getTime() - fechaLimite.getTime();
     dias_mora = Math.max(0, Math.round(diffMs / (1000 * 60 * 60 * 24)));

@@ -49,7 +49,7 @@ router.get('/', h(async (req, res) => {
     dash.resumen(), dash.contratosProximosAVencer(0, 90), dash.arrendatariosEnMora(), dash.incrementosPendientes(), repo.proximosPagos(),
   ]);
   const pagosProximos = proximos.filter(p => p.dias <= 7); // atrasados, hoy y los próximos 7 días
-  res.render('dashboard', { totales, vencimientos, moras, incrementosPendientes, pagosProximos, tasaMora: dash.TASA_MORA_MENSUAL });
+  res.render('dashboard', { totales, vencimientos, moras, incrementosPendientes, pagosProximos, parametros: await require('../services/parametros').cargar() });
 }));
 
 // ---------- Propietarios ----------
@@ -328,14 +328,14 @@ router.get('/incrementos', h(async (req, res) => {
   res.render('incrementos/list', { items: await repo.incrementosDetallados() });
 }));
 router.get('/incrementos/nuevo', h(async (req, res) => {
-  res.render('incrementos/form', { item: {}, action: '/incrementos', contratos: await repo.contratosArrendamiento() });
+  res.render('incrementos/form', { item: {}, action: '/incrementos', contratos: await repo.contratosArrendamiento(), parametros: await require('../services/parametros').cargar() });
 }));
 router.post('/incrementos', h(async (req, res) => {
   await repo.crear('incrementos', numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']));
   res.redirect('/incrementos');
 }));
 router.get('/incrementos/:id/editar', h(async (req, res) => {
-  res.render('incrementos/form', { item: await repo.incrementos.find(req.params.id), action: `/incrementos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento() });
+  res.render('incrementos/form', { item: await repo.incrementos.find(req.params.id), action: `/incrementos/${req.params.id}?_method=PUT`, contratos: await repo.contratosArrendamiento(), parametros: await require('../services/parametros').cargar() });
 }));
 router.put('/incrementos/:id', h(async (req, res) => {
   const d = numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']);
@@ -407,6 +407,7 @@ router.get('/plantillas', h(async (req, res) => {
   res.render('plantillas/list', {
     lista, deInmobiliaria: documentos.DE_LA_INMOBILIARIA, logoPropio: !!((require('../services/logo').actualCargado() || {}).propio),
     empresaCampos: empresaSvc.CAMPOS, empresaValores: empresaSvc.valores(), empresaDefecto: empresaSvc.porDefecto(),
+    parametros: await require('../services/parametros').cargar(), tasaDefecto: require('../services/parametros').TASA_DEFECTO,
     ok: req.query.ok || '', error: req.query.error || '',
   });
 }));
@@ -449,6 +450,13 @@ router.post('/plantillas/logo', (req, res, next) => subirLogo.single('logo')(req
 router.post('/plantillas/empresa', h(async (req, res) => {
   await require('../services/empresa').guardar(req.body);
   res.redirect('/plantillas?ok=' + encodeURIComponent('Datos de la inmobiliaria guardados. Ya se usan en todos los documentos.') + '#datos-inmobiliaria');
+}));
+// Parámetros de cálculo: interés de mora, días de gracia, IPC y puntos adicionales.
+router.post('/plantillas/parametros', h(async (req, res) => {
+  try {
+    await require('../services/parametros').guardar(req.body);
+    res.redirect('/plantillas?ok=' + encodeURIComponent('Parámetros guardados.') + '#parametros');
+  } catch (e) { res.redirect('/plantillas?error=' + encodeURIComponent(e.message) + '#parametros'); }
 }));
 router.post('/plantillas/:clave', (req, res, next) => subirDocx.single('archivo')(req, res, err => {
   if (err) return res.redirect('/plantillas?error=' + encodeURIComponent(err.code === 'LIMIT_FILE_SIZE' ? 'El archivo pesa más de 5 MB.' : 'No se pudo recibir el archivo.'));

@@ -33,6 +33,28 @@
   </form>
 </section>
 
+<section class="plantilla" id="parametros">
+  <div class="pl-cab">
+    <div>
+      <h2>Parámetros</h2>
+      <p class="note">Valores que usa el sistema para calcular. Son de su inmobiliaria y puede cambiarlos cuando quiera.</p>
+    </div>
+  </div>
+  <% const n = v => v == null ? '' : String(v).replace('.', ','); %>
+  <form method="POST" action="/plantillas/parametros" class="form-grid pl-form">
+    <p class="form-sub">Interés de mora</p>
+    <div><label for="p_tasa">Tasa de interés de mora mensual (%)</label><input id="p_tasa" name="tasa_mora" inputmode="decimal" value="<%= parametros.tasa_propia ? n(parametros.tasa_mora) : '' %>" placeholder="<%= n(tasaDefecto) %>">
+      <div class="hint"><% if (parametros.tasa_propia) { %>Actualizada el <%= parametros.tasa_mora_fecha || '—' %>.<% } else { %>Sin configurar: se usa <%= n(tasaDefecto) %> %.<% } %> No debe superar la tasa de usura vigente que certifica la Superintendencia Financiera cada mes; revísela y actualícela.</div></div>
+    <div><label for="p_gracia">Días de gracia</label><input id="p_gracia" name="dias_gracia" type="number" min="0" max="30" value="<%= parametros.dias_gracia || '' %>" placeholder="0">
+      <div class="hint">La mora empieza a contar estos días después del día de pago pactado. Aplica a los pagos que se registren desde ahora.</div></div>
+    <p class="form-sub">Incrementos del canon</p>
+    <div><label for="p_ipc">IPC (%)</label><input id="p_ipc" name="ipc" inputmode="decimal" value="<%= n(parametros.ipc) %>" placeholder="Ej.: 5,2"><div class="hint">El del año anterior, según el DANE. Llena solo el porcentaje de los incrementos tipo «IPC».</div></div>
+    <div><label for="p_ipc_anio">Año del IPC</label><input id="p_ipc_anio" name="ipc_anio" inputmode="numeric" maxlength="4" value="<%= parametros.ipc_anio %>" placeholder="<%= new Date().getFullYear() - 1 %>"></div>
+    <div><label for="p_puntos">Puntos adicionales</label><input id="p_puntos" name="puntos_adicionales" inputmode="decimal" value="<%= n(parametros.puntos_adicionales) %>" placeholder="Ej.: 2"><div class="hint">Se suman al IPC en los incrementos tipo «IPC + adicional».</div></div>
+    <div class="form-acciones"><span class="note" style="margin:0">El porcentaje de cada incremento se puede cambiar a mano al registrarlo.</span><button class="btn" type="submit">Guardar parámetros</button></div>
+  </form>
+</section>
+
 <% lista.forEach(p => { %>
 <section class="plantilla">
   <div class="pl-cab">

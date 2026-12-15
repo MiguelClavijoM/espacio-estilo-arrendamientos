@@ -28,7 +28,7 @@
   <p class="empty">No hay pagos en mora registrados.</p>
 <% } else { %>
 <table>
-  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Canon adeudado</th><th>Días de mora</th><th>Interés de mora (<%= tasaMora %>% mensual)</th><th>Total a pagar</th></tr>
+  <tr><th>Contrato</th><th>Inmueble</th><th>Arrendatario</th><th>Periodo</th><th>Canon adeudado</th><th>Días de mora</th><th>Interés de mora (<%= parametros.tasa_mora.toLocaleString('es-CO') %> % mensual<% if (!parametros.tasa_propia) { %>, <a href="/plantillas#parametros" title="Tasa por defecto: configúrela en Parámetros">configurar</a><% } %>)</th><th>Total a pagar</th></tr>
   <% moras.forEach(m => { %>
   <tr class="fila-link" data-href="/pagos/<%= m.pago_id %>/editar" title="Abrir pago">
     <td><a href="/pagos/<%= m.pago_id %>/editar"><%= m.contrato_numero %></a></td><td><%= m.inmueble %></td><td><%= m.arrendatario %></td><td><%= m.periodo %></td>
