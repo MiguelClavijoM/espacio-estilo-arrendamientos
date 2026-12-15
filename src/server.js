@@ -14,6 +14,13 @@ const PORT = process.env.PORT || 4000;
 app.locals.empresa = require('./services/empresa').E;
 // Formato único de dinero (COP): $1.500.000. Acepta números o texto (datos guardados como texto).
 app.locals.cop = n => '$' + (Math.round(Number(String(n == null ? 0 : n).replace(/[^\d.-]/g, '')) || 0)).toLocaleString('es-CO');
+// Dinero abreviado para tablas anchas: $8.527.400 → 8,53 M; $893.000 → 893 mil.
+app.locals.copCorto = n => {
+  const v = Math.round(Number(String(n == null ? 0 : n).replace(/[^\d.-]/g, '')) || 0), a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 2 }) + ' M';
+  if (a >= 1e3) return Math.round(v / 1e3).toLocaleString('es-CO') + ' mil';
+  return v.toLocaleString('es-CO');
+};
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 

@@ -25,37 +25,52 @@
   <% }) %>
 </div>
 
+<% const din = v => `<span class="vf">${cop(v)}</span><span class="vc">${copCorto(v)}</span>`; %>
 <% const clase = e => ({ Pagado: 'c-ok', Pendiente: 'c-warn', 'En mora': 'c-danger', 'Sin registro': 'c-gris' })[e] || ''; %>
-<div class="tabla-scroll matriz-wrap">
+<p class="note nota-corta" id="nota-corta" hidden>Para que quepan todos los meses, los valores se muestran abreviados (M = millones). Pase el mouse sobre una celda para ver el valor exacto; «Exportar a Excel» trae los valores completos.</p>
+<div class="tabla-scroll matriz-wrap" id="matriz-wrap">
 <table class="matriz no-buscador">
   <tr>
     <th class="fija"><%= m.dimensiones[m.op.filas] %></th>
-    <% m.meses.forEach(x => { %><th class="num"><%= x.nombre %></th><% }) %>
+    <% m.meses.forEach(x => { %><th class="num"><span class="vf"><%= x.nombre %></span><span class="vc"><%= x.nombre.slice(0, 3) %></span></th><% }) %>
     <th class="num">Recaudado</th><th class="num">Por cobrar</th>
   </tr>
   <% m.filas.forEach(r => { %>
   <tr>
     <td class="fija"><strong><%= r.etiqueta %></strong><% if (r.sub) { %><small class="sub"><%= r.sub %></small><% } %></td>
     <% m.meses.forEach(x => { const c = r.celdas[x.periodo]; %>
-    <td class="num cel <%= clase(c.estado) %>" title="<%= c.estado ? x.nombre + ' ' + m.op.anio + ': ' + c.estado + (c.pagos ? ' (' + c.pagos + (c.pagos === 1 ? ' pago' : ' pagos') + ')' : '') : '' %>">
+    <td class="num cel <%= clase(c.estado) %>" title="<%= c.estado ? x.nombre + ' ' + m.op.anio + ': ' + c.estado + (c.pagos ? ' (' + c.pagos + (c.pagos === 1 ? ' pago' : ' pagos') + ', ' + cop(c.valor) + ')' : '') : '' %>">
       <% if (c.estado === 'Sin registro') { %><a href="/pagos/nuevo?<%= m.op.filas === 'contrato' ? 'contrato_id=' + r.clave.slice(2) + '&periodo=' + x.periodo + '&' : '' %>volver=<%= volver %>" aria-label="Sin registro: registrar pago">—</a>
-      <% } else if (c.estado && c.ids.length === 1) { %><a href="/pagos/<%= c.ids[0] %>/editar?volver=<%= volver %>" title="Editar este pago"><%= cop(c.valor) %></a>
-      <% } else if (c.estado) { %><a href="/pagos?q=<%= encodeURIComponent(r.etiqueta + ' ' + x.periodo) %>&volver=<%= volver %>"><%= cop(c.valor) %></a>
+      <% } else if (c.estado && c.ids.length === 1) { %><a href="/pagos/<%= c.ids[0] %>/editar?volver=<%= volver %>" title="Editar este pago · <%= cop(c.valor) %>"><%- din(c.valor) %></a>
+      <% } else if (c.estado) { %><a href="/pagos?q=<%= encodeURIComponent(r.etiqueta + ' ' + x.periodo) %>&volver=<%= volver %>"><%- din(c.valor) %></a>
       <% } else { %><span class="vacio">·</span><% } %>
     </td>
     <% }) %>
-    <td class="num"><strong><%= cop(r.recaudado) %></strong></td><td class="num<%= r.porCobrar ? ' txt-danger' : '' %>"><strong><%= cop(r.porCobrar) %></strong></td>
+    <td class="num" title="<%= cop(r.recaudado) %>"><strong><%- din(r.recaudado) %></strong></td><td class="num<%= r.porCobrar ? ' txt-danger' : '' %>" title="<%= cop(r.porCobrar) %>"><strong><%- din(r.porCobrar) %></strong></td>
   </tr>
   <% }) %>
   <% if (!m.filas.length) { %><tr><td colspan="<%= m.meses.length + 3 %>" class="empty">No hay datos para los filtros elegidos.</td></tr><% } %>
   <tr class="totales">
     <td class="fija">Total recaudado</td>
-    <% m.meses.forEach(x => { %><td class="num"><%= cop(m.totales[x.periodo]) %></td><% }) %>
-    <td class="num"><%= cop(m.recaudado) %></td><td class="num<%= m.porCobrar ? ' txt-danger' : '' %>"><%= cop(m.porCobrar) %></td>
+    <% m.meses.forEach(x => { %><td class="num" title="<%= cop(m.totales[x.periodo]) %>"><%- din(m.totales[x.periodo]) %></td><% }) %>
+    <td class="num" title="<%= cop(m.recaudado) %>"><%- din(m.recaudado) %></td><td class="num<%= m.porCobrar ? ' txt-danger' : '' %>" title="<%= cop(m.porCobrar) %>"><%- din(m.porCobrar) %></td>
   </tr>
 </table>
 </div>
 <script>
+// Si la tabla no cabe en el ancho, se pasa a valores abreviados (y, si aún no cabe, más compacta).
+(function () {
+  var wrap = document.getElementById('matriz-wrap'), t = wrap && wrap.querySelector('table.matriz'), nota = document.getElementById('nota-corta');
+  if (!t) return;
+  function ajustar() {
+    t.classList.remove('compacta', 'apretada');
+    if (wrap.scrollWidth > wrap.clientWidth + 1) t.classList.add('compacta');
+    if (wrap.scrollWidth > wrap.clientWidth + 1) t.classList.add('apretada');
+    nota.hidden = !t.classList.contains('compacta');
+  }
+  ajustar();
+  var espera; window.addEventListener('resize', function () { clearTimeout(espera); espera = setTimeout(ajustar, 120); });
+})();
 // Los filtros se aplican al cambiarlos (el botón queda para teclado / sin JavaScript).
 document.querySelectorAll('.filtros select').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
 </script>

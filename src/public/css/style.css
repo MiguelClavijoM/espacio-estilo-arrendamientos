@@ -518,3 +518,15 @@ button.copiar.ok{background:var(--ok-bg, #e6f4ea);border-color:#8bc79a;color:#1e
 .sw-enlace{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;}
 .sw-enlace code{font-size:14px;}
 .sw-tabla td:first-child{width:44px;text-align:center;}
+/* Consulta por meses: valores abreviados cuando la tabla no cabe */
+table.matriz .vc{display:none;}
+table.matriz.compacta .vf{display:none;}
+table.matriz.compacta .vc{display:inline;}
+table.matriz.compacta th,table.matriz.compacta td{padding-left:6px;padding-right:6px;font-size:13px;}
+table.matriz.compacta td.cel > a,table.matriz.compacta td.cel > .vacio{padding:11px 6px;}
+table.matriz.compacta .fija{min-width:150px;max-width:190px;white-space:normal;}
+table.matriz.compacta td.fija .sub{max-width:180px;}
+table.matriz.apretada th,table.matriz.apretada td,table.matriz.apretada td.cel > a{font-size:12px;padding-left:4px;padding-right:4px;}
+table.matriz.apretada .fija{min-width:120px;}
+.nota-corta{margin:10px 0 0;}
+.container:has(#matriz-wrap){max-width:none;} /* la consulta usa todo el ancho disponible */
