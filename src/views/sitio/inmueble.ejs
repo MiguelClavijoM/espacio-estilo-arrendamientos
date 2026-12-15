@@ -1,0 +1,43 @@
+<% const foto0 = i.fotos.length ? url + '/foto/' + i.fotos[0] : ''; %>
+<%- include('_cab', { titulo: i.titulo + ' — ' + nombre, descripcion: (i.descripcion || i.caracteristicas.join(', ')).slice(0, 160), imagen: foto0 }) %>
+<main class="s-main s-ficha">
+  <a class="s-volver" href="<%= base || '/' %>">← Todos los inmuebles</a>
+  <div class="s-ficha-grid">
+    <div>
+      <% if (i.fotos.length) { %>
+      <figure class="s-galeria-principal"><img id="foto-grande" src="<%= base %>/foto/<%= i.fotos[0] %>" alt="<%= i.titulo %>"></figure>
+      <% if (i.fotos.length > 1) { %>
+      <div class="s-miniaturas">
+        <% i.fotos.forEach((f, n) => { %><button type="button" data-src="<%= base %>/foto/<%= f %>" aria-label="Ver foto <%= n + 1 %>"><img src="<%= base %>/foto/<%= f %>" alt="" loading="lazy"></button><% }) %>
+      </div>
+      <% } %>
+      <% } else { %><div class="s-foto s-foto-vacia"><span>Sin fotos</span></div><% } %>
+    </div>
+    <aside class="s-resumen">
+      <span class="s-etiqueta"><%= i.operacion %></span>
+      <h1><%= i.titulo %></h1>
+      <% if (i.lugar) { %><p class="s-lugar"><%= i.lugar %></p><% } %>
+      <p class="s-precio s-precio-grande"><%= i.precio ? cop(i.precio) : 'Precio a consultar' %><% if (i.precio && i.operacion === 'Arriendo') { %><small> / mes</small><% } %></p>
+      <ul class="s-datos-lista">
+        <% if (i.tipo) { %><li><span>Tipo</span><b><%= i.tipo %></b></li><% } %>
+        <% if (i.area) { %><li><span>Área</span><b><%= i.area %> m²</b></li><% } %>
+        <% if (i.habitaciones) { %><li><span>Habitaciones</span><b><%= i.habitaciones %></b></li><% } %>
+        <% if (i.banos) { %><li><span>Baños</span><b><%= i.banos %></b></li><% } %>
+        <% if (i.parqueaderos) { %><li><span>Parqueaderos</span><b><%= i.parqueaderos %></b></li><% } %>
+        <% if (i.estrato) { %><li><span>Estrato</span><b><%= i.estrato %></b></li><% } %>
+        <% if (i.numero) { %><li><span>Código</span><b><%= i.numero %></b></li><% } %>
+      </ul>
+      <% const msg = 'Hola, me interesa el inmueble ' + (i.numero ? i.numero + ' ' : '') + '«' + i.titulo + '» que vi en su página web.'; %>
+      <% if (s.whatsapp) { %><a class="s-btn s-btn-wa s-btn-ancho" href="https://wa.me/<%= String(s.whatsapp).replace(/\D/g, '') %>?text=<%= encodeURIComponent(msg) %>" target="_blank" rel="noopener">Me interesa: escribir por WhatsApp</a><% } %>
+      <% if (s.correo) { %><a class="s-btn s-btn-sec s-btn-ancho" href="mailto:<%= s.correo %>?subject=<%= encodeURIComponent('Inmueble ' + (i.numero || i.titulo)) %>&body=<%= encodeURIComponent(msg) %>">Escribir por correo</a><% } %>
+    </aside>
+  </div>
+  <% if (i.descripcion) { %><section class="s-bloque"><h2>Descripción</h2><p class="s-texto"><%= i.descripcion %></p></section><% } %>
+  <% if (i.caracteristicas.length) { %><section class="s-bloque"><h2>Lo que tiene</h2><ul class="s-carac"><% i.caracteristicas.forEach(c => { %><li><%= c %></li><% }) %></ul></section><% } %>
+</main>
+<script>
+  document.querySelectorAll('.s-miniaturas button').forEach(function (b) {
+    b.addEventListener('click', function () { document.getElementById('foto-grande').src = b.dataset.src; });
+  });
+</script>
+<%- include('_pie') %>

@@ -4,6 +4,10 @@ const express = require('express');
 const inmobiliarias = require('../services/inmobiliarias');
 const auth = require('../services/auth');
 const planes = require('../services/planes');
+const sitio = require('../services/sitio');
+// Dirección sugerida del sitio a partir del nombre: «Espacio & Estilo» → espacio-estilo.
+const sugerirSlug = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/\b(inmobiliaria|s\.?a\.?s\.?|ltda)\b/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 const router = express.Router();
 
 const h = fn => (req, res, next) => fn(req, res, next).catch(next);
@@ -12,9 +16,10 @@ const volver = (res, tipo, msg) => res.redirect('/plataforma?' + tipo + '=' + en
 // Datos del panel; «extra» sobrescribe (mensajes y formulario devuelto tras un error).
 async function panel(res, extra = {}) {
   const [lista, auditoria, contacto] = await Promise.all([inmobiliarias.listar(), inmobiliarias.auditoriaReciente(30), inmobiliarias.contacto()]);
+  for (const i of lista) { i.sitio = await sitio.de(i.id); i.slugSugerido = i.sitio.slug || sugerirSlug(i.nombre); }
   res.render('plataforma/index', {
     lista, auditoria, contacto, nombres: Object.fromEntries(lista.map(i => [i.id, i.nombre])), firebase: auth.usaFirebase(),
-    planes, hoy: planes.hoy(), ok: '', error: '', form: {}, ...extra,
+    planes, adicional: sitio.ADICIONAL, hoy: planes.hoy(), ok: '', error: '', form: {}, ...extra,
   });
 }
 
@@ -49,6 +54,14 @@ router.post('/inmobiliarias/:id/renovar', h(async (req, res) => {
   try {
     const s = await inmobiliarias.renovar(req.params.id, req.body.ciclo, req.session);
     volver(res, 'ok', `Pago registrado: el plan queda activo hasta el ${s.vence}.`);
+  } catch (e) { volver(res, 'error', e.message); }
+}));
+
+router.post('/inmobiliarias/:id/sitio', h(async (req, res) => {
+  try {
+    if (await inmobiliarias.estado(req.params.id) === 'no-existe') throw new Error('Inmobiliaria no encontrada.');
+    await sitio.guardarAdmin(req.params.id, req.body, req.session);
+    volver(res, 'ok', req.body.activo === 'si' ? 'Sitio web activo.' + (req.body.dominio ? ' Recuerde agregar el dominio en App Hosting.' : '') : 'Sitio web guardado (apagado).');
   } catch (e) { volver(res, 'error', e.message); }
 }));
 

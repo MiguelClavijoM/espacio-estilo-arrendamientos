@@ -1,0 +1,19 @@
+<%# Cabecera del sitio público. Recibe: titulo, descripcion, imagen (opcional). %>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= titulo %></title>
+  <meta name="description" content="<%= descripcion %>">
+  <meta property="og:title" content="<%= titulo %>">
+  <meta property="og:description" content="<%= descripcion %>">
+  <% if (typeof imagen !== 'undefined' && imagen) { %><meta property="og:image" content="<%= imagen %>"><% } %>
+  <% if (tieneLogo) { %><link rel="icon" href="<%= base %>/logo"><% } %>
+  <link rel="stylesheet" href="/css/sitio.css">
+</head>
+<body>
+<header class="s-cab">
+  <a class="s-marca" href="<%= base || '/' %>"><% if (tieneLogo) { %><img src="<%= base %>/logo" alt="<%= nombre %>"><% } else { %><span><%= nombre %></span><% } %></a>
+  <% if (s.whatsapp) { %><a class="s-btn s-btn-wa" href="https://wa.me/<%= String(s.whatsapp).replace(/\D/g, '') %>" target="_blank" rel="noopener">WhatsApp</a><% } %>
+</header>

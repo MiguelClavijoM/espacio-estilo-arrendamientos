@@ -84,7 +84,7 @@ router.post('/login/firebase', express.json(), async (req, res) => {
 
 // Página pública de planes y precios.
 router.get('/precios', async (req, res, next) => {
-  try { res.render('precios', { planes, contacto: await inmobiliarias.contacto() }); } catch (e) { next(e); }
+  try { res.render('precios', { planes, adicional: require('../services/sitio').ADICIONAL, contacto: await inmobiliarias.contacto() }); } catch (e) { next(e); }
 });
 
 router.post('/logout', (req, res) => { req.session = null; res.redirect('/login'); });

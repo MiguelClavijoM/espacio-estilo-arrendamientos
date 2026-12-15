@@ -51,6 +51,22 @@
     <small class="note">El contrato redacta la frase automáticamente, con los números en letras.</small>
   </div>
   <div style="grid-column:1/-1"><label>Observaciones</label><textarea name="observaciones" rows="4"><%= item.observaciones || '' %></textarea></div>
+  <% if (typeof sitioActivo !== 'undefined' && sitioActivo) { %>
+  <fieldset class="web-campos" style="grid-column:1/-1">
+    <legend>Sitio web</legend>
+    <input type="hidden" name="sitio_form" value="1">
+    <label class="web-publicar"><input type="checkbox" name="publicar_web" value="si" <%= item.publicar_web === 'si' ? 'checked' : '' %>> Publicar en la web <small class="note">(solo se ve mientras esté «Disponible»; la dirección exacta nunca se publica)</small></label>
+    <div class="form-grid web-grid">
+      <div><label>Se ofrece en</label><select name="operacion"><% operaciones.forEach(o => { %><option <%= (item.operacion || 'Arriendo') === o ? 'selected' : '' %>><%= o %></option><% }) %></select></div>
+      <div><label>Precio publicado</label><input name="precio_web" class="money" type="text" inputmode="numeric" autocomplete="off" value="<%= item.precio_web || '' %>" placeholder="Canon o precio de venta"></div>
+      <div><label>Barrio</label><input name="barrio" maxlength="80" value="<%= item.barrio || '' %>"></div>
+      <div><label>Ciudad</label><input name="ciudad" maxlength="80" value="<%= item.ciudad || '' %>" placeholder="Ej.: Armenia"></div>
+      <div><label>Área (m²)</label><input name="area" type="number" min="0" max="100000" step="any" value="<%= item.area || '' %>"></div>
+      <div><label>Título (opcional)</label><input name="titulo_web" maxlength="120" value="<%= item.titulo_web || '' %>" placeholder="Ej.: Apartamento con balcón cerca al parque"></div>
+      <div style="grid-column:1/-1"><label>Descripción para la web</label><textarea name="descripcion_web" rows="3" maxlength="2000" placeholder="Lo que verán los interesados. Las fotos y lo que tiene el inmueble se muestran solos."><%= item.descripcion_web || '' %></textarea></div>
+    </div>
+  </fieldset>
+  <% } %>
   <div style="grid-column:1/-1"><label>Fotos del inmueble</label>
     <div class="fotos-grid">
       <% (item.fotos || []).forEach(f => { %>

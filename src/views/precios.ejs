@@ -30,6 +30,13 @@
     <% }) %>
   </div>
 
+  <section class="precios-incluye precios-adicional">
+    <h2>Adicional: Sitio web de su inmobiliaria</h2>
+    <p>Una página pública con los inmuebles que usted elija: fotos, precio, lo que tiene cada inmueble y botón de WhatsApp para los interesados. Se actualiza sola con el sistema: cuando un inmueble se arrienda, sale de la página.</p>
+    <p class="precio-valor"><%= cop(adicional.precioMensual) %><small> / mes</small> <small>o <%= cop(adicional.precioAnual) %> al año</small></p>
+    <p class="note">Puede usar su propio dominio (ej.: www.suinmobiliaria.com). Conexión del dominio: <%= cop(adicional.instalacionDominio) %>, una sola vez; el dominio lo compra la inmobiliaria.</p>
+  </section>
+
   <section class="precios-incluye">
     <h2>Todos los planes incluyen</h2>
     <ul>

@@ -121,16 +121,29 @@ router.get('/inmuebles', h(async (req, res) => {
 }));
 const { desdeFormulario, CATALOGO } = require('../services/caracteristicas');
 const limpiarCar = b => { const { sel, cant, otras, descripcion_extra, ...r } = b; return r; };
+// Campos del sitio web: solo se tocan si el formulario los trae (adicional activo).
+const sitio = require('../services/sitio');
+function camposWeb(b) {
+  const { sitio_form, publicar_web, operacion, precio_web, barrio, ciudad, area, titulo_web, descripcion_web, ...r } = b;
+  if (!sitio_form) return r;
+  const t = (x, n) => String(x == null ? '' : x).trim().slice(0, n);
+  return {
+    ...r, publicar_web: publicar_web === 'si' ? 'si' : '', operacion: sitio.OPERACIONES.includes(operacion) ? operacion : 'Arriendo',
+    precio_web: Number(String(precio_web || '').replace(/[^\d]/g, '')) || 0, barrio: t(barrio, 80), ciudad: t(ciudad, 80),
+    area: Math.max(0, Number(area) || 0), titulo_web: t(titulo_web, 120), descripcion_web: t(descripcion_web, 2000),
+  };
+}
+const formWeb = async () => ({ sitioActivo: (await sitio.de()).activo, operaciones: sitio.OPERACIONES });
 // Límite de inmuebles del plan de la inmobiliaria.
 const sinCupo = async () => !(await inmobiliarias.usoInmuebles()).cabe;
 router.get('/inmuebles/nuevo', h(async (req, res) => {
   if (await sinCupo()) return res.redirect('/inmuebles?limite=1');
-  res.render('inmuebles/form', { catalogo: CATALOGO, item: {}, propietarios: await repo.propietarios.all(), action: '/inmuebles' });
+  res.render('inmuebles/form', { catalogo: CATALOGO, item: {}, propietarios: await repo.propietarios.all(), action: '/inmuebles', ...(await formWeb()) });
 }));
 router.post('/inmuebles', upload.array('fotos', 10), h(async (req, res) => {
   if (await sinCupo()) return res.redirect('/inmuebles?limite=1');
   const nombres = await fotos.guardar(req.files);
-  await repo.crear('inmuebles', { ...limpiarCar(req.body), ...desdeFormulario(req.body), fotos: nombres });
+  await repo.crear('inmuebles', { ...camposWeb(limpiarCar(req.body)), ...desdeFormulario(req.body), fotos: nombres });
   res.redirect('/inmuebles');
 }));
 router.get('/inmuebles/:id/editar', h(async (req, res) => {
@@ -139,12 +152,13 @@ router.get('/inmuebles/:id/editar', h(async (req, res) => {
     item: await repo.inmuebles.find(req.params.id),
     propietarios: await repo.propietarios.all(),
     action: `/inmuebles/${req.params.id}?_method=PUT`,
+    ...(await formWeb()),
   });
 }));
 router.put('/inmuebles/:id', upload.array('fotos', 10), h(async (req, res) => {
   const actual = await repo.inmuebles.find(req.params.id);
   const nuevas = await fotos.guardar(req.files);
-  await repo.inmuebles.update(req.params.id, { ...limpiarCar(req.body), ...desdeFormulario(req.body), fotos: [...((actual && actual.fotos) || []), ...nuevas] });
+  await repo.inmuebles.update(req.params.id, { ...camposWeb(limpiarCar(req.body)), ...desdeFormulario(req.body), fotos: [...((actual && actual.fotos) || []), ...nuevas] });
   res.redirect('/inmuebles');
 }));
 router.post('/inmuebles/:id/fotos/:foto/eliminar', h(async (req, res) => {
@@ -335,6 +349,34 @@ router.get('/incrementos/:id/carta', h(async (req, res, next) => {
   const inc = await repo.incrementos.find(req.params.id);
   if (!inc) return res.status(404).send('Incremento no encontrado');
   await entregarDocumento(req, res, next, 'carta-incremento', await documentos.cartaIncremento(inc));
+}));
+
+// ---------- Sitio web (adicional) ----------
+// La inmobiliaria escribe la presentación y el contacto de su página y elige qué inmuebles publicar.
+router.get('/sitio-web', h(async (req, res) => {
+  const [conf, todos] = await Promise.all([sitio.de(), repo.inmueblesConPropietario()]);
+  const publicados = conf.activo ? await sitio.inmuebles(ctx.inmobiliaria()) : [];
+  res.render('sitio-web/index', {
+    conf, publicados, disponibles: todos.filter(i => (i.estado || 'Disponible') === 'Disponible'),
+    noDisponibles: todos.filter(i => (i.estado || 'Disponible') !== 'Disponible' && i.publicar_web === 'si').length,
+    adicional: sitio.ADICIONAL, ok: req.query.ok || '', error: req.query.error || '',
+  });
+}));
+const volverSitio = (res, tipo, msg) => res.redirect('/sitio-web?' + tipo + '=' + encodeURIComponent(msg));
+router.post('/sitio-web', h(async (req, res) => {
+  if (!(await sitio.de()).activo) return volverSitio(res, 'error', 'El sitio web no está activo.');
+  try { await sitio.guardarContenido(req.body); volverSitio(res, 'ok', 'Datos del sitio guardados.'); } catch (e) { volverSitio(res, 'error', e.message); }
+}));
+router.post('/sitio-web/publicar', h(async (req, res) => {
+  if (!(await sitio.de()).activo) return volverSitio(res, 'error', 'El sitio web no está activo.');
+  const marcados = new Set([].concat(req.body.publicar || []).map(String));
+  const disponibles = (await repo.inmuebles.all()).filter(i => (i.estado || 'Disponible') === 'Disponible');
+  let n = 0;
+  for (const i of disponibles) {
+    const quiere = marcados.has(String(i.id)) ? 'si' : '';
+    if ((i.publicar_web || '') !== quiere) { await repo.inmuebles.update(i.id, { publicar_web: quiere }); n++; }
+  }
+  volverSitio(res, 'ok', n ? `Listo: ${n} inmueble${n === 1 ? '' : 's'} actualizado${n === 1 ? '' : 's'}.` : 'No hubo cambios.');
 }));
 
 // ---------- Plantillas editables ----------

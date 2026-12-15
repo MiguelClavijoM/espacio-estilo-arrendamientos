@@ -32,6 +32,33 @@ app.use(cookieSession({
 app.use((req, res, next) => { if (req.session && req.session.uid) req.session.ping = Math.floor(Date.now() / 60000); next(); }); // renueva la cookie
 app.use((req, res, next) => { res.locals.usuario = req.session && req.session.uid ? req.session : null; res.locals.ruta = req.path; next(); });
 
+// ---- Sitios web públicos de las inmobiliarias (adicional «Sitio web»), sin sesión ----
+const sitioSvc = require('./services/sitio');
+const sitioRouter = require('./routes/sitio');
+// Dominio propio: si la visita llega por el dominio de una inmobiliaria, se muestra su sitio (CSS e imágenes pasan).
+app.use((req, res, next) => {
+  if (/^\/(css|img|js)\//.test(req.path) || sitioSvc.esPlataforma(sitioSvc.normDominio(req.hostname))) return next();
+  (async () => {
+    const s = await sitioSvc.porDominio(req.hostname);
+    if (!s) {
+      if (await sitioSvc.dominioRegistrado(req.hostname)) return res.status(404).render('sitio/no-disponible');
+      return next();
+    }
+    req.sitio = s;
+    res.locals.base = '';
+    sitioRouter(req, res, next);
+  })().catch(next);
+});
+// Dirección de la plataforma: /sitio/<slug>
+app.use('/sitio/:slug', (req, res, next) => {
+  sitioSvc.porSlug(req.params.slug).then(s => {
+    if (!s) return res.status(404).render('sitio/no-disponible');
+    req.sitio = s;
+    res.locals.base = '/sitio/' + s.slug;
+    next();
+  }).catch(next);
+}, sitioRouter);
+
 // Las fotos de inmuebles solo se ven con sesión; CSS e imágenes del sitio son públicos (los usa el login).
 const requiereSesion = (req, res, next) => (req.session && req.session.uid ? next() : res.redirect('/login?next=' + encodeURIComponent(req.originalUrl)));
 app.use('/uploads', requiereSesion);

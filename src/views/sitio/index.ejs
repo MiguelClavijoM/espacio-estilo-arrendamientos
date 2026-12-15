@@ -1,0 +1,37 @@
+<%- include('_cab', { titulo: nombre + ' — Inmuebles en arriendo y venta', descripcion: s.presentacion || ('Inmuebles disponibles de ' + nombre) }) %>
+<main class="s-main">
+  <section class="s-hero">
+    <h1>Inmuebles disponibles</h1>
+    <% if (s.presentacion) { %><p><%= s.presentacion %></p><% } %>
+  </section>
+
+  <% if (total) { %>
+  <form class="s-filtros" method="GET" action="<%= base || '/' %>">
+    <label>Busco<select name="operacion"><option value="">Arriendo o venta</option><% operaciones.filter(o => o !== 'Arriendo o venta').forEach(o => { %><option <%= filtros.operacion === o ? 'selected' : '' %>><%= o %></option><% }) %></select></label>
+    <% if (tipos.length > 1) { %><label>Tipo<select name="tipo"><option value="">Todos</option><% tipos.forEach(t => { %><option <%= filtros.tipo === t ? 'selected' : '' %>><%= t %></option><% }) %></select></label><% } %>
+    <label>Habitaciones<select name="hab"><option value="">Cualquiera</option><% [1, 2, 3, 4].forEach(n => { %><option value="<%= n %>" <%= filtros.hab === n ? 'selected' : '' %>><%= n %> o más</option><% }) %></select></label>
+    <label>Precio máximo<input name="max" inputmode="numeric" value="<%= filtros.max || '' %>" placeholder="Sin límite"></label>
+    <button class="s-btn" type="submit">Buscar</button>
+  </form>
+  <% } %>
+
+  <% if (!lista.length) { %>
+    <p class="s-vacio"><%= total ? 'No hay inmuebles con esos filtros.' : 'Por ahora no hay inmuebles publicados. Escríbanos y le ayudamos a encontrar lo que busca.' %></p>
+  <% } else { %>
+  <p class="s-conteo"><%= lista.length %> inmueble<%= lista.length === 1 ? '' : 's' %></p>
+  <div class="s-grid">
+    <% lista.forEach(i => { %>
+    <a class="s-tarjeta" href="<%= base %>/inmueble/<%= i.id %>">
+      <div class="s-foto"><% if (i.fotos.length) { %><img src="<%= base %>/foto/<%= i.fotos[0] %>" alt="<%= i.titulo %>" loading="lazy"><% } else { %><span>Sin foto</span><% } %><em><%= i.operacion %></em></div>
+      <div class="s-datos">
+        <p class="s-precio"><%= i.precio ? cop(i.precio) : 'Precio a consultar' %><% if (i.precio && i.operacion === 'Arriendo') { %><small> / mes</small><% } %></p>
+        <h2><%= i.titulo %></h2>
+        <% if (i.lugar) { %><p class="s-lugar"><%= i.lugar %></p><% } %>
+        <p class="s-mini"><%= [i.habitaciones && i.habitaciones + ' hab.', i.banos && i.banos + ' baño' + (i.banos === 1 ? '' : 's'), i.area && i.area + ' m²'].filter(Boolean).join(' · ') %></p>
+      </div>
+    </a>
+    <% }) %>
+  </div>
+  <% } %>
+</main>
+<%- include('_pie') %>

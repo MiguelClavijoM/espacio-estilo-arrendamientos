@@ -1,0 +1,51 @@
+<%- include('../partials/header') %>
+<div class="toolbar"><h1>Sitio web</h1><% if (conf.activo) { %><div class="toolbar-btns"><a class="btn" href="/sitio/<%= conf.slug %>" target="_blank" rel="noopener">Ver mi página</a></div><% } %></div>
+
+<% if (ok) { %><div class="alerta alerta-ok"><%= ok %></div><% } %>
+<% if (error) { %><div class="alerta alerta-error"><%= error %></div><% } %>
+
+<% if (!conf.activo) { %>
+  <p class="note">Con el adicional <b>Sitio web</b> su inmobiliaria tiene una página pública con los inmuebles que elija publicar: fotos, precio, lo que tiene cada inmueble y un botón para que los interesados le escriban por WhatsApp. Se actualiza sola: cuando un inmueble se arrienda, sale de la página. También puede tener su propio dominio (ej.: www.suinmobiliaria.com).</p>
+  <div class="alerta alerta-aviso">El sitio web no está activo para su inmobiliaria. Cuesta <%= cop(adicional.precioMensual) %> al mes o <%= cop(adicional.precioAnual) %> al año (conexión de dominio propio: <%= cop(adicional.instalacionDominio) %>, una sola vez). Comuníquese con Soporte para activarlo. <a href="/precios" target="_blank">Ver planes</a></div>
+<% } else { %>
+  <div class="sw-enlace">
+    <span>Su página:</span> <a href="/sitio/<%= conf.slug %>" target="_blank" rel="noopener"><code id="sw-url">/sitio/<%= conf.slug %></code></a>
+    <% if (conf.dominio) { %><span class="note" style="margin:0">· También en <a href="https://<%= conf.dominio %>" target="_blank" rel="noopener"><b><%= conf.dominio %></b></a></span><% } %>
+  </div>
+
+  <section class="plantilla">
+    <h2>Presentación y contacto</h2>
+    <form method="POST" action="/sitio-web" class="form-grid pl-form">
+      <div style="grid-column:1/-1"><label>Presentación</label><textarea name="presentacion" rows="3" maxlength="600" placeholder="Ej.: Más de 10 años ayudando a familias de Armenia a encontrar su hogar."><%= conf.presentacion %></textarea><div class="hint">Aparece arriba en la página principal.</div></div>
+      <div><label>WhatsApp</label><input name="whatsapp" value="<%= conf.whatsapp %>" maxlength="20" placeholder="573001234567"><div class="hint">Con indicativo del país. Los interesados le escriben aquí.</div></div>
+      <div><label>Correo</label><input name="correo" type="email" value="<%= conf.correo %>" maxlength="120"></div>
+      <div><label>Horario de atención</label><input name="horario" value="<%= conf.horario %>" maxlength="120" placeholder="Lunes a viernes 8:00 a. m. – 6:00 p. m."></div>
+      <div class="form-acciones"><span></span><button class="btn" type="submit">Guardar</button></div>
+    </form>
+  </section>
+
+  <section class="plantilla">
+    <h2>Inmuebles publicados (<%= publicados.length %>)</h2>
+    <p class="note">Marque los inmuebles disponibles que quiere mostrar. Solo se publican los que están en estado «Disponible»; cuando cambian a «Arrendado» salen solos de la página. La dirección exacta nunca se muestra, solo el barrio y la ciudad. Para el precio, el barrio, la descripción y las fotos, use «Editar» en cada inmueble.</p>
+    <% if (noDisponibles) { %><p class="note"><%= noDisponibles %> inmueble<%= noDisponibles === 1 ? '' : 's' %> marcado<%= noDisponibles === 1 ? '' : 's' %> para publicar no se muestra<%= noDisponibles === 1 ? '' : 'n' %> porque no está<%= noDisponibles === 1 ? '' : 'n' %> disponible<%= noDisponibles === 1 ? '' : 's' %>.</p><% } %>
+    <% if (!disponibles.length) { %><p class="note">No hay inmuebles disponibles.</p><% } else { %>
+    <form method="POST" action="/sitio-web/publicar">
+      <table class="no-buscador sw-tabla">
+        <tr><th>Publicar</th><th>N.°</th><th>Inmueble</th><th>Precio publicado</th><th>Fotos</th><th></th></tr>
+        <% disponibles.forEach(i => { const faltan = [!Number(i.precio_web) && 'precio', !(i.fotos || []).length && 'fotos', !i.barrio && 'barrio'].filter(Boolean); %>
+        <tr>
+          <td><input type="checkbox" name="publicar" value="<%= i.id %>" <%= i.publicar_web === 'si' ? 'checked' : '' %> aria-label="Publicar <%= i.numero || i.direccion %>"></td>
+          <td><%= i.numero || '—' %></td>
+          <td><%= i.titulo_web || i.clase || i.tipo %><br><small class="note"><%= [i.barrio, i.ciudad].filter(Boolean).join(', ') || i.direccion %></small></td>
+          <td><%= Number(i.precio_web) ? cop(i.precio_web) : '—' %><% if (i.operacion) { %><br><small class="note"><%= i.operacion %></small><% } %></td>
+          <td><%= (i.fotos || []).length %></td>
+          <td><% if (faltan.length) { %><span class="badge badge-warn">Falta <%= faltan.join(', ') %></span> <% } %><a class="btn btn-small" href="/inmuebles/<%= i.id %>/editar">Editar</a></td>
+        </tr>
+        <% }) %>
+      </table>
+      <div class="form-acciones" style="margin-top:12px"><span></span><button class="btn" type="submit">Guardar publicación</button></div>
+    </form>
+    <% } %>
+  </section>
+<% } %>
+<%- include('../partials/footer') %>

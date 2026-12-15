@@ -34,6 +34,20 @@
         </form>
       </details>
       <% } %>
+      <div class="pl-web">
+        <% if (i.sitio.activo) { %><span class="badge badge-ok">Sitio web</span> <a href="/sitio/<%= i.sitio.slug %>" target="_blank">/sitio/<%= i.sitio.slug %></a><% if (i.sitio.dominio) { %><br><small class="note"><%= i.sitio.dominio %></small><% } %>
+        <% } else { %><small class="note">Sin sitio web</small><% } %>
+        <details class="pl-sus">
+          <summary>Sitio web</summary>
+          <form method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/sitio" class="pl-sus-form">
+            <label class="pl-sus-ancho pl-check"><span><input type="checkbox" name="activo" value="si" <%= i.sitio.activo ? 'checked' : '' %>> Adicional activo</span></label>
+            <label class="pl-sus-ancho">Dirección en la plataforma<input name="slug" value="<%= i.slugSugerido %>" maxlength="40" pattern="[a-z0-9][a-z0-9-]{1,38}[a-z0-9]" placeholder="espacio-estilo"></label>
+            <label class="pl-sus-ancho">Dominio propio (opcional)<input name="dominio" value="<%= i.sitio.dominio %>" maxlength="120" placeholder="espacioyestilo.com"></label>
+            <p class="hint pl-sus-ancho">Queda en /sitio/&lt;dirección&gt;. Para el dominio propio, agréguelo también en App Hosting → Configuración → Dominios y pida a la inmobiliaria los registros DNS. <%= cop(adicional.precioMensual) %>/mes · <%= cop(adicional.precioAnual) %>/año.</p>
+            <button class="btn btn-small" type="submit">Guardar sitio</button>
+          </form>
+        </details>
+      </div>
     </td>
     <td class="nw"><%= i.inmuebles %><%= i.max != null ? ' / ' + i.max : '' %> inmuebles<% if (i.max != null && i.inmuebles >= i.max) { %> <span class="badge badge-warn">Lleno</span><% } %><br><small class="note"><%= i.contratos %> contrato<%= i.contratos === 1 ? '' : 's' %></small></td>
     <td class="actions"><div class="acc-pl">

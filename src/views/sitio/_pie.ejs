@@ -1,0 +1,13 @@
+<footer class="s-pie">
+  <strong><%= nombre %></strong>
+  <% const tel = empresa.telefono || empresa.celular_contrato; const dir = empresa.direccion; %>
+  <span><%= [dir, empresa.ciudad].filter(Boolean).join(' · ') %></span>
+  <span>
+    <% if (s.whatsapp) { %><a href="https://wa.me/<%= String(s.whatsapp).replace(/\D/g, '') %>" target="_blank" rel="noopener">WhatsApp <%= s.whatsapp %></a><% } %>
+    <% if (s.correo) { %><%= s.whatsapp ? ' · ' : '' %><a href="mailto:<%= s.correo %>"><%= s.correo %></a><% } %>
+    <% if (!s.whatsapp && !s.correo && tel) { %>Tel. <%= tel %><% } %>
+  </span>
+  <% if (s.horario) { %><span>Horario: <%= s.horario %></span><% } %>
+</footer>
+</body>
+</html>
