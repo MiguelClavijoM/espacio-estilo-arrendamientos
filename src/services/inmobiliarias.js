@@ -1,5 +1,6 @@
 // Inmobiliarias de la plataforma (multi-inmobiliaria) y auditoría del SUPERUSUARIO.
-// La principal (Espacio & Estilo) no es un documento: existe siempre con id «principal».
+// La principal (Espacio & Estilo) existe siempre con id «principal». Su plan, pagos y suspensión se guardan
+// (si el SUPERUSUARIO los cambia) en un documento «principal» de la misma colección; sin él es de cortesía.
 const store = require('../db/datastore');
 const ctx = require('./contexto');
 const auth = require('./auth');
@@ -20,15 +21,18 @@ async function registro(id) {
 
 // Estado de una inmobiliaria: 'activa', 'suspendida' o 'no-existe'.
 async function estado(id) {
-  if (!id || id === ctx.PRINCIPAL) return 'activa';
+  if (!id) return 'activa';
   const r = await registro(id);
+  if (id === ctx.PRINCIPAL) return r && r.estado === 'suspendida' ? 'suspendida' : 'activa';
   return r ? (r.estado === 'suspendida' ? 'suspendida' : 'activa') : 'no-existe';
 }
 
 // Suscripción de una inmobiliaria (la principal es de cortesía: no vence ni tiene límite).
+const CORTESIA = { estado: 'cortesia', plan: 'medida', ciclo: 'mensual', inicio: '' };
 async function suscripcion(id) {
-  if (!id || id === ctx.PRINCIPAL) return { estado: 'cortesia', plan: 'medida', ciclo: 'mensual', inicio: '' };
+  if (!id) return CORTESIA;
   const r = await registro(id);
+  if (id === ctx.PRINCIPAL) return (r && r.suscripcion) || CORTESIA;
   return (r && r.suscripcion) || null;
 }
 
@@ -69,8 +73,8 @@ async function listar() {
   ]);
   const cuenta = (lista, id) => lista.filter(r => ctx.deRegistro(r) === id).length;
   const admins = id => usuarios.filter(u => u.rol !== 'plataforma' && (u.inmobiliaria_id || ctx.PRINCIPAL) === id).map(u => u.usuario);
-  const filas = [{ id: ctx.PRINCIPAL, nombre: await empresa.nombreDe(ctx.PRINCIPAL), nit: '', ciudad: '', estado: 'activa', principal: true, creado: '', suscripcion: await suscripcion(ctx.PRINCIPAL) }]
-    .concat(creadas.sort((a, b) => String(a.creado).localeCompare(String(b.creado))));
+  const filas = [{ id: ctx.PRINCIPAL, nombre: await empresa.nombreDe(ctx.PRINCIPAL), nit: '', ciudad: '', estado: await estado(ctx.PRINCIPAL), principal: true, creado: '', suscripcion: await suscripcion(ctx.PRINCIPAL) }]
+    .concat(creadas.filter(r => r.id !== ctx.PRINCIPAL).sort((a, b) => String(a.creado).localeCompare(String(b.creado))));
   return filas.map(f => {
     const s = f.suscripcion || null;
     return {
@@ -104,8 +108,7 @@ async function crear(datos, sesion) {
 }
 
 async function cambiarEstado(id, nuevo, sesion) {
-  if (id === ctx.PRINCIPAL) throw new Error('La inmobiliaria principal no se puede suspender.');
-  const r = await repo().find(id);
+  const r = await editable(id);
   if (!r) throw new Error('Inmobiliaria no encontrada.');
   const e = nuevo === 'suspendida' ? 'suspendida' : 'activa';
   await repo().update(id, { estado: e });
@@ -121,8 +124,8 @@ function resumen(s) {
 }
 
 async function editable(id) {
-  if (id === ctx.PRINCIPAL) throw new Error('La inmobiliaria principal es de cortesía: no tiene plan que cambiar.');
   const r = await repo().find(id);
+  if (id === ctx.PRINCIPAL) return { ...(r || {}), id, nombre: await empresa.nombreDe(id) };
   if (!r) throw new Error('Inmobiliaria no encontrada.');
   return r;
 }
@@ -177,7 +180,7 @@ async function nombre(id) {
   return r ? r.nombre : '';
 }
 // Ids de todas las inmobiliarias (para tareas de arranque por inmobiliaria).
-async function ids() { return [ctx.PRINCIPAL].concat((await repo().all()).map(r => r.id)); }
+async function ids() { return [ctx.PRINCIPAL].concat((await repo().all()).map(r => r.id).filter(id => id !== ctx.PRINCIPAL)); }
 
 module.exports = {
   estado, suscripcion, acceso, usoInmuebles, auditar, auditoriaReciente, listar, crear, cambiarEstado,

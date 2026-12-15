@@ -20,7 +20,6 @@
         <br><small class="note"><% if (s.estado === 'cortesia') { %>No vence<% } else { %><%= planes.CICLOS[s.ciclo] %> · <%= i.acceso.diasRestantes >= 0 ? 'vence' : 'venció' %> <%= s.vence %><% if (i.acceso.diasRestantes != null) { %> (<%= i.acceso.diasRestantes >= 0 ? (i.acceso.diasRestantes === 0 ? 'hoy' : 'faltan ' + i.acceso.diasRestantes + ' d') : 'hace ' + (-i.acceso.diasRestantes) + ' d' %>)<% } %><% } %></small>
         <% if (s.notas) { %><br><small class="note"><%= s.notas %></small><% } %>
       <% } %>
-      <% if (!i.principal) { %>
       <details class="pl-sus">
         <summary>Cambiar plan</summary>
         <form method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/suscripcion" class="pl-sus-form">
@@ -33,7 +32,6 @@
           <button class="btn btn-small" type="submit">Guardar plan</button>
         </form>
       </details>
-      <% } %>
       <div class="pl-web">
         <% if (i.sitio.activo) { %><span class="badge badge-ok">Sitio web</span> <a href="/sitio/<%= i.sitio.slug %>" target="_blank">/sitio/<%= i.sitio.slug %></a><% if (i.sitio.dominio) { %><br><small class="note"><%= i.sitio.dominio %></small><% } %>
         <% } else { %><small class="note">Sin sitio web</small><% } %>
@@ -52,7 +50,6 @@
     <td class="nw"><%= i.inmuebles %><%= i.max != null ? ' / ' + i.max : '' %> inmuebles<% if (i.max != null && i.inmuebles >= i.max) { %> <span class="badge badge-warn">Lleno</span><% } %><br><small class="note"><%= i.contratos %> contrato<%= i.contratos === 1 ? '' : 's' %></small></td>
     <td class="actions"><div class="acc-pl">
       <form class="inline" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/soporte"><button class="btn btn-small" type="submit">Entrar como soporte</button></form>
-      <% if (!i.principal) { %>
         <form class="inline pl-renovar" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/renovar" onsubmit="return confirm('¿Registrar el pago de «<%= String(i.nombre).replace(/[\'"\\]/g, '') %>»? El plan queda activo un periodo más.');">
           <select name="ciclo" aria-label="Periodo pagado"><option value="mensual" <%= i.suscripcion && i.suscripcion.ciclo === 'anual' ? '' : 'selected' %>>1 mes</option><option value="anual" <%= i.suscripcion && i.suscripcion.ciclo === 'anual' ? 'selected' : '' %>>1 año</option></select>
           <button class="btn btn-small btn-ok" type="submit">Registrar pago</button>
@@ -62,7 +59,6 @@
         <% } else { %>
         <form class="inline" method="POST" action="/plataforma/inmobiliarias/<%= i.id %>/estado" onsubmit="return confirm('¿Suspender «<%= String(i.nombre).replace(/[\'"\\]/g, '') %>»? Sus usuarios no podrán entrar hasta que la active de nuevo. Los datos no se borran.');"><input type="hidden" name="estado" value="suspendida"><button class="btn btn-small btn-danger" type="submit">Suspender</button></form>
         <% } %>
-      <% } %>
     </div></td>
   </tr>
   <% }) %>
