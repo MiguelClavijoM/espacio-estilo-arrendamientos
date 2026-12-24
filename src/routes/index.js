@@ -330,8 +330,25 @@ router.get('/incrementos', h(async (req, res) => {
 router.get('/incrementos/nuevo', h(async (req, res) => {
   res.render('incrementos/form', { item: {}, action: '/incrementos', contratos: await repo.contratosArrendamiento(), parametros: await require('../services/parametros').cargar() });
 }));
+// Ley 820 de 2003, art. 20: en vivienda urbana el incremento anual no puede superar el 100% del IPC del año anterior.
+// El tope sale del IPC de ese año registrado en Parámetros; si no está registrado, no se puede validar y se acepta.
+async function validarTopeIncremento(d) {
+  const contrato = await repo.contratos.find(d.contrato_id);
+  const inmueble = contrato ? await repo.inmuebles.find(contrato.inmueble_id) : null;
+  if (!inmueble || inmueble.tipo !== 'Vivienda urbana') return null;
+  const P = require('../services/parametros');
+  const anio = Number(String(d.fecha || '').slice(0, 4)) - 1;
+  const tope = P.ipcAnio(await P.cargar(), anio);
+  if (tope === null || !(Number(d.porcentaje) > tope)) return null;
+  const f = n => Number(n).toLocaleString('es-CO');
+  return `El incremento de ${f(d.porcentaje)}% supera el tope legal de ${f(tope)}% (100% del IPC de ${anio}, Ley 820 de 2003, art. 20). Ajuste el porcentaje.`;
+}
+const formIncremento = async (res, item, action, error) => res.status(400).render('incrementos/form', { item, action, contratos: await repo.contratosArrendamiento(), parametros: await require('../services/parametros').cargar(), error });
 router.post('/incrementos', h(async (req, res) => {
-  await repo.crear('incrementos', numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']));
+  const d = numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']);
+  const error = await validarTopeIncremento(d);
+  if (error) return formIncremento(res, d, '/incrementos', error);
+  await repo.crear('incrementos', d);
   res.redirect('/incrementos');
 }));
 router.get('/incrementos/:id/editar', h(async (req, res) => {
@@ -340,6 +357,8 @@ router.get('/incrementos/:id/editar', h(async (req, res) => {
 router.put('/incrementos/:id', h(async (req, res) => {
   const d = numeros(req.body, ['porcentaje', 'canon_anterior', 'canon_nuevo', 'aplicado']);
   d.aplicado = Number(d.aplicado) ? 1 : 0;
+  const error = await validarTopeIncremento(d);
+  if (error) return formIncremento(res, { ...d, id: req.params.id }, `/incrementos/${req.params.id}?_method=PUT`, error);
   await repo.incrementos.update(req.params.id, d);
   // El canon vigente se calcula desde los incrementos aplicados (rige desde la fecha de cada uno).
   res.redirect('/incrementos');

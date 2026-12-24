@@ -1,5 +1,6 @@
 <%- include('../partials/header') %>
 <h1><%= item.id ? 'Editar incremento' : 'Nuevo incremento' %></h1>
+<% if (typeof error !== 'undefined' && error) { %><div class="login-error" style="margin-bottom:12px"><%= error %></div><% } %>
 <form method="POST" action="<%= action %>" class="form-grid">
   <div><label>Contrato</label>
     <select name="contrato_id" required>
